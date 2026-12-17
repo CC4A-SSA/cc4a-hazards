@@ -1,0 +1,7 @@
+zone,crop,rule,south,north,west,east,fallback_day,source
+"Kenya: Central (Nyeri, Kirinyaga, Murang'a, Kiambu) and Upper Embu",arabica,main_s1,-1.35,-0.15,36.55,37.55,,"Research note perennial-windows, zone calendars: Kenya Coffee Platform 2020, p. 44; Wormer and Gituanja 1970. On CHIRPS the rule picks the short rains here (decision 0030)"
+"Kenya: Central (Nyeri, Kirinyaga, Murang'a, Kiambu) and Upper Embu",arabica,both,-1.35,-0.15,36.55,37.55,,"Research note perennial-windows, zone calendars: early crop on the short rains (Kenya Coffee Platform 2020)"
+Northern Tanzania (Kilimanjaro and Arusha coffee belt),arabica,main_s2,-3.8,-2.9,36.4,37.8,298,"Research note perennial-windows, zone calendars: Craparo 2017; Wagner et al. 2021 (estates flush in late October). Pete endorsed S2 on 13 Dec 2026 (decision 0014). Fallback day 298 (25 October) where no second season is found"
+Uganda: Mt Elgon (Bugisu and Sebei),arabica,both,0.8,1.6,33.9,34.8,,"Research note perennial-windows, zone calendars: ICO 2019, Table 2 (from UCDA)"
+Uganda: West Nile,arabica,both,2.0,3.7,30.6,31.7,,"Research note perennial-windows, zone calendars: ICO 2019, Table 2"
+"Uganda: western (Rwenzori, south-west)",arabica,both,-1.5,0.9,29.5,31.0,,"Research note perennial-windows, zone calendars: ICO 2019, Table 2"

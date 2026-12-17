@@ -1,0 +1,34 @@
+# Small test run: Kenya, three years. Used for smoke tests on any machine.
+name: kenya-smoke
+bbox:
+  west: 33.5
+  south: -5.0
+  east: 42.0
+  north: 5.5
+resolution_deg: 0.05
+first_year: 2021
+last_year: 2023
+sources:
+  rainfall:
+    url: https://huggingface.co/datasets/aaguilar90/chirps-v3-daily-rnl
+    revision: 17f9c1fb627877c1863c1c677fb93103fc435b5b
+    store: chirps-v3-daily-rnl.zarr
+    variable: precip
+  tmax:
+    url: https://huggingface.co/datasets/aaguilar90/chirts-era5-daily
+    revision: 828b1959e623366c776069b881234316698b3471
+    store: chirts-era5-daily.zarr
+    variable: Tmax
+  tmin:
+    url: https://huggingface.co/datasets/aaguilar90/chirts-era5-daily
+    revision: 828b1959e623366c776069b881234316698b3471
+    store: chirts-era5-daily.zarr
+    variable: Tmin
+# Base temperatures for degree days (docs/decisions/0015): 8 and 10 degC for crop
+# development, 30, 32.5, 35 and 36 degC for the heat loss functions of cc4a-evidence.
+degree_day_bases_c: [8, 10, 30, 32.5, 35, 36]
+# Temperature ladder for hot-day counts: every half degree from 24 to 46 degC.
+# See docs/decisions/0009.
+heat_thresholds_c: [24, 24.5, 25, 25.5, 26, 26.5, 27, 27.5, 28, 28.5, 29, 29.5, 30, 30.5, 31, 31.5,
+                    32, 32.5, 33, 33.5, 34, 34.5, 35, 35.5, 36, 36.5, 37, 37.5, 38, 38.5, 39, 39.5,
+                    40, 40.5, 41, 41.5, 42, 42.5, 43, 43.5, 44, 44.5, 45, 45.5, 46]

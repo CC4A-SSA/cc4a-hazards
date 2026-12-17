@@ -1,0 +1,112 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cc4a-hazards"
+version = "0.0.1"
+description = "Observed climate-hazard pipeline for the CC4A adaptation baseline (drought and heat, sub-Saharan Africa)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Alliance of Bioversity International and CIAT" }]
+keywords = ["climate hazards", "drought", "heat", "CHIRPS", "CHIRTS-ERA5", "MapSPAM", "sub-Saharan Africa"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Atmospheric Science",
+  "Typing :: Typed",
+]
+# Only what the code imports today. Each phase adds its own dependencies.
+# aiohttp and fsspec are not imported by name: zarr needs them to read a store
+# over HTTPS. dask and numba, planned in docs/decisions/0001, are not needed so
+# far (docs/decisions/0009). scikit-learn and SciPy fit and apply the correction
+# of the temperature source (docs/decisions/0010).
+dependencies = [
+  "aiohttp>=3.10",
+  "fsspec>=2025.3",
+  "numpy>=2.0",
+  "pydantic>=2.7",
+  "pyyaml>=6.0",
+  "scikit-learn>=1.5",
+  "scipy>=1.13",
+  "typer>=0.12",
+  "zarr>=3.1",
+]
+
+[project.scripts]
+cc4a-hazards = "cc4a_hazards.cli:app"
+
+[project.urls]
+Repository = "https://github.com/CC4A-SSA/cc4a-hazards"
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.100",
+  "mypy>=1.11",
+  "pre-commit>=3.8",
+  "pytest>=8.2",
+  "pytest-cov>=5.0",
+  "ruff>=0.6",
+  "scipy-stubs>=1.14",
+  "types-pyyaml>=6.0",
+  # Used by the tests and the tutorials to read stores the way a user would.
+  # Becomes a dependency when a stage imports it.
+  "xarray>=2025.1",
+]
+docs = [
+  "mkdocs-material>=9.5",
+  "mkdocstrings[python]>=0.26",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cc4a_hazards"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "NPY", "PTH", "D", "N", "C4", "PT", "PGH"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"scripts/**" = ["D103"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+enable_error_code = ["ignore-without-code"]
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# scikit-learn ships no type information.
+module = ["sklearn", "sklearn.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config -m 'not parity'"
+markers = [
+  "parity: compares against outputs of the R pipeline; needs data on disk, not run in CI",
+  "crop_table: needs the Concern Worldwide (2017) crop table, which is not in the repository; skipped without it",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["cc4a_hazards"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true

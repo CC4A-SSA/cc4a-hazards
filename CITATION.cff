@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "cc4a-hazards: observed climate-hazard pipeline for the CC4A adaptation baseline"
+type: software
+authors:
+  - name: "Alliance of Bioversity International and CIAT"
+    city: Rome
+    country: IT
+  - family-names: Steward
+    given-names: Peter
+    orcid: "https://orcid.org/0000-0003-3985-4911"
+repository-code: "https://github.com/CC4A-SSA/cc4a-hazards"
+license: MIT
+version: "0.0.1"
+abstract: >-
+  Pipeline that turns observed daily rainfall (CHIRPS v3) and temperature
+  (CHIRTS-ERA5) into seasonal drought and heat probabilities for crops in
+  sub-Saharan Africa, and combines them with MapSPAM 2020 production.
+  Code is MIT. Data and outputs are CC BY 4.0 unless a source licence
+  requires otherwise.
+keywords:
+  - climate hazards
+  - drought
+  - heat
+  - climate adaptation
+  - sub-Saharan Africa

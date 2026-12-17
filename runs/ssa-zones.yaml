@@ -1,0 +1,51 @@
+# CC4A climate-zone layer (decision 0029): Africa south of the Sahara.
+# Box: Senegal's west tip to Somalia's east tip, Cape Agulhas to 25 N (covers every
+# mainland SSA country but the Saharan north of Mauritania). Islands west of 17.6 W
+# and east of 51.5 E (Cabo Verde, Mauritius, Seychelles, Reunion) are outside it.
+# Years 1991-2024: the 1991-2020 normals the zones use, plus 2015-2024, the years
+# the temperature offsets' cell values are worked out over (decisions 0010, 0027).
+name: ssa-zones
+bbox:
+  west: -17.6
+  south: -35.0
+  east: 51.5
+  north: 25.0
+resolution_deg: 0.05
+first_year: 1991
+last_year: 2024
+sources:
+  rainfall:
+    url: https://huggingface.co/datasets/aaguilar90/chirps-v3-daily-rnl
+    revision: 17f9c1fb627877c1863c1c677fb93103fc435b5b
+    store: chirps-v3-daily-rnl.zarr
+    variable: precip
+  tmax:
+    url: https://huggingface.co/datasets/aaguilar90/chirts-era5-daily
+    revision: 828b1959e623366c776069b881234316698b3471
+    store: chirts-era5-daily.zarr
+    variable: Tmax
+  tmin:
+    url: https://huggingface.co/datasets/aaguilar90/chirts-era5-daily
+    revision: 828b1959e623366c776069b881234316698b3471
+    store: chirts-era5-daily.zarr
+    variable: Tmin
+# Base 0 degC is the growing degree days of the zones (van Wart et al. 2013); 8 and
+# 10 degC are kept for crop development checks.
+degree_day_bases_c: [0, 8, 10]
+# The dekadal cube needs at least one rung; the zones use none.
+heat_thresholds_c: [35]
+tmax_correction:
+  stations: station_offsets_2015_2024.csv
+  sha256: eca0938de0e7bd77e31ad6f1ba13fef7a6e4a53f099879dcbafd21ca9aa938f4
+  first_year: 2015
+  last_year: 2024
+tmin_correction:
+  stations: station_tmin_offsets_2015_2024.csv
+  sha256: 63ab21120a335c56a4ef2e7ade2f78846da7c79af99cf21871bfcc91dfff591a
+  first_year: 2015
+  last_year: 2024
+# Countries the zones stage keeps: Africa south of the Sahara (decision 0029), made by
+# scripts/zone_countries.py from FAO GAUL 2024 and kept under inputs/ in the data root.
+zone_countries:
+  grid: zone_countries_ssa_0p05.npz
+  sha256: 4d144145738613238c823da8fb6dd8458dab2afdb0b6e29f96618fe078bea2d5

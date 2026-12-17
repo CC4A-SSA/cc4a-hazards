@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Docs build
+site/
+
+# Data never goes in git. Outputs live under $CC4A_HAZARDS_DATA.
+# Anchored to the repository root: docs/data/ and src/cc4a_hazards/data/ are tracked.
+/data/
+*.zarr/
+*.tif
+*.parquet
+*.nc
+
+# Logs and local settings
+*.log
+nohup.out
+.env
+aws/
+.DS_Store

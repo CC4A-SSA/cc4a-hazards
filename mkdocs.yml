@@ -1,0 +1,97 @@
+site_name: cc4a-hazards
+site_description: Observed climate-hazard pipeline for the CC4A adaptation baseline
+repo_url: https://github.com/CC4A-SSA/cc4a-hazards
+repo_name: CC4A-SSA/cc4a-hazards
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/brightness-7, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/brightness-4, name: Light mode }
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_root_heading: true
+            show_source: false
+            members_order: source
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Tutorials:
+      - First run: tutorials/first-run.md
+      - A Kenya cube: tutorials/kenya-cube.md
+  - How-to:
+      - Set up a machine: how-to/set-up-a-machine.md
+      - Add a stage: how-to/add-a-stage.md
+      - Rerun or rebuild a stage: how-to/rerun-a-stage.md
+  - Reference:
+      - Command line: reference/cli.md
+      - Run settings: reference/run-settings.md
+      - Stage outputs and provenance: reference/outputs.md
+      - Python API: reference/api.md
+  - Explanation:
+      - The pipeline: explanation/pipeline.md
+      - Kenya heat check: explanation/kenya-heat-check.md
+  - Decisions:
+      - decisions/index.md
+      - 0001 Python package and tooling: decisions/0001-python-package-and-tooling.md
+      - 0002 Dekadal cube that sums: decisions/0002-dekadal-cube.md
+      - 0003 Named dimensions: decisions/0003-named-dimensions.md
+      - 0004 Season assignment: decisions/0004-season-assignment.md
+      - 0005 Working grid: decisions/0005-working-grid.md
+      - 0006 Heat tiers: decisions/0006-heat-tiers.md
+      - 0007 Heat windows: decisions/0007-heat-windows.md
+      - 0008 Stage outputs: decisions/0008-stage-outputs.md
+      - 0009 Daily copy and dekadal cube: decisions/0009-daily-copy-and-dekadal-cube.md
+      - 0010 Correcting the temperature level: decisions/0010-correcting-the-temperature-level.md
+      - 0011 Season starts: decisions/0011-season-starts.md
+      - 0012 Perennial windows: decisions/0012-perennial-windows.md
+      - 0013 Cycle length for annual crops: decisions/0013-cycle-length-annual-crops.md
+      - 0014 Perennial windows, second pass: decisions/0014-perennial-windows-second-pass.md
+      - 0015 Degree days: decisions/0015-degree-days.md
+      - 0016 Window position: decisions/0016-window-position.md
+      - 0017 First calendar: decisions/0017-first-calendar.md
+      - 0018 Maturity classes: decisions/0018-maturity-classes.md
+      - 0019 Late and failed starts: decisions/0019-late-and-failed-starts.md
+      - 0020 Sowing delay: decisions/0020-sowing-delay.md
+      - 0021 Sahel cap of 45 days: decisions/0021-sahel-cap-45-days.md
+      - 0022 Range of validity flag: decisions/0022-range-of-validity-flag.md
+      - 0023 Maize classes on base 8: decisions/0023-maize-classes-base-8.md
+      - 0024 One sowing date for annual crops: decisions/0024-one-sowing-date-for-annual-crops.md
+      - 0025 Minimum near water: decisions/0025-minimum-near-water-flag.md
+      - 0026 Seasons stage: decisions/0026-seasons-stage.md
+      - 0027 Minimum temperature offset: decisions/0027-minimum-temperature-offset.md
+      - 0028 Cycle-length zones, options: decisions/0028-cycle-length-zones.md
+      - 0029 CC4A climate zones: decisions/0029-cc4a-climate-zones.md
+      - 0030 Perennial windows and tiers: decisions/0030-perennial-windows-and-tiers.md
+      - 0031 Heat window capped at the cycle: decisions/0031-heat-window-capped-at-cycle.md
+  - Data:
+      - Daily sources: data/daily-sources.md
+      - Dekadal cube: data/dekadal-cube.md
+      - Season calendar: data/season-calendar.md
+      - Climate zones: data/climate-zones.md
+      - Crop temperature thresholds: data/crop-temperature-thresholds.md
+      - Loss-function ranges: data/loss-function-ranges.md
+      - Licence register: data/licences.md

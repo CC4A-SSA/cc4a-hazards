@@ -1,0 +1,15 @@
+crop,method,base_c,upper_c,classes,thermal_time_cd,sahel_days,harvest_gap_days,note
+maize,thermal,8,30,extra_early;early;intermediate;late,1350;1600;1750;1900,,,"Decision 0023 (base 8, Pete 13 Dec 2026) after decision 0018: classes converted from IITA day classes and CERES-Maize coefficients of Nigerian, Kenyan and Zimbabwean varieties (docs/research/maturity-classes.md). Capped at 30 degC. Pending expert review"
+common_bean,thermal,,,,,,,"No thermal time chosen yet (decision 0013, not decided 1)"
+potato,thermal,,,,,,,"No thermal time chosen yet (decision 0013, not decided 1)"
+sorghum,photoperiod,,,,,95,,"West African savanna: photoperiod rule. Sahel: 90 to 100 days, midpoint. Highland thermal time not chosen yet"
+pearl_millet,photoperiod,,,,,90,,"West African savanna: photoperiod rule. Sahel: 85 to 95 days, midpoint"
+rice,fixed,,,,,,,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); no harvest gap chosen yet (decision 0013 gives none for rice); RiceAtlas not downloaded"
+cowpea,fixed,,,,,,7,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); harvest gap about 7 days for legumes (decision 0013 point 4)"
+groundnut,fixed,,,,,,10,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); harvest gap 7 to 14 days, 10 taken (decision 0013 point 4)"
+pigeon_pea,fixed,,,,,,,Country table of trial medians not built
+soybean,fixed,,,,,,17,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); harvest gap 14 to 21 days, 17 taken (decision 0013 point 4)"
+bambara_groundnut,fixed,,,,,,,Country table of trial medians not built
+sweet_potato,fixed,,,,,,,Country table of trial medians not built
+yam,fixed,,,,,,,Country table of trial medians not built
+sunflower,fixed,,,,,,,Country table of trial medians not built

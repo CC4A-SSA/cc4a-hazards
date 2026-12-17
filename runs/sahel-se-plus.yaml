@@ -1,0 +1,68 @@
+# Sensitivity run for runs/sahel.yaml: the offset of decision 0010 moved by 1 standard
+# error of each cell (larger, so the corrected temperatures are cooler). Same run name, so the
+# daily copy and the offset are shared; only the dekadal cube is rebuilt.
+name: sahel
+bbox:
+  west: -17.6
+  south: 7.4
+  east: 24.0
+  north: 17.0
+resolution_deg: 0.05
+first_year: 1981
+last_year: 2025
+sources:
+  rainfall:
+    url: https://huggingface.co/datasets/aaguilar90/chirps-v3-daily-rnl
+    revision: 17f9c1fb627877c1863c1c677fb93103fc435b5b
+    store: chirps-v3-daily-rnl.zarr
+    variable: precip
+  tmax:
+    url: https://huggingface.co/datasets/aaguilar90/chirts-era5-daily
+    revision: 828b1959e623366c776069b881234316698b3471
+    store: chirts-era5-daily.zarr
+    variable: Tmax
+  tmin:
+    url: https://huggingface.co/datasets/aaguilar90/chirts-era5-daily
+    revision: 828b1959e623366c776069b881234316698b3471
+    store: chirts-era5-daily.zarr
+    variable: Tmin
+# Base temperatures for degree days (docs/decisions/0015): 8 and 10 degC for crop
+# development, 30, 32.5, 35 and 36 degC for the heat loss functions of cc4a-evidence.
+degree_day_bases_c: [0, 8, 10, 30, 32.5, 35, 36]
+# Temperature ladder for hot-day counts: every half degree from 24 to 46 degC
+# (docs/decisions/0009), plus the crop thresholds that fall between half degrees.
+# The sources hold tenths, so "above 28.65" is the rung 28.6, "above 30.25" is 30.2,
+# and "above 34.75" (sorghum severe, cc4a-evidence decision 0009) is 34.7.
+# The extra rungs are here to measure what rounding a threshold to the half-degree
+# ladder does to the counts.
+heat_thresholds_c: [24, 24.5, 25, 25.5, 26, 26.5, 27, 27.5, 28, 28.5, 28.6, 29,
+                    29.3, 29.5, 30, 30.2, 30.5, 31, 31.3, 31.5, 32, 32.5, 32.6, 33,
+                    33.5, 34, 34.5, 34.7, 35, 35.5, 36, 36.5, 37, 37.5, 38, 38.5, 39,
+                    39.5, 40, 40.5, 41, 41.5, 42, 42.5, 43, 43.5, 44, 44.5, 45,
+                    45.5, 46]
+# Correct the level of the temperature source (docs/decisions/0010). The station
+# table is made by scripts/station_covariates.py and kept under inputs/ in the data
+# root, not in git; the stage refuses a table whose SHA-256 differs from this one.
+tmax_correction:
+  stations: station_offsets_2015_2024.csv
+  sha256: eca0938de0e7bd77e31ad6f1ba13fef7a6e4a53f099879dcbafd21ca9aa938f4
+  first_year: 2015
+  last_year: 2024
+# The minimum's own correction (docs/decisions/0027): CLIMAT minima at 210 stations.
+tmin_correction:
+  stations: station_tmin_offsets_2015_2024.csv
+  sha256: 63ab21120a335c56a4ef2e7ade2f78846da7c79af99cf21871bfcc91dfff591a
+  first_year: 2015
+  last_year: 2024
+tmax_offset_shift_se: 1
+# Trial medians of cycle length by CC4A warmth band for cowpea, groundnut, soybean and
+# rice (docs/decisions/0028; bands defined by the cc4a-zones work, its decision 0001).
+# The table is made by scripts/cycle_zone_inputs.py thermal4 and kept under inputs/ in
+# the data root, not in git (it holds internal ERA rows). The cells' bands are worked out
+# from this run's dekadal cube by cc4a_hazards.zones, which needs base 0 above.
+cycle_zones:
+  table: cycle_length_zones_thermal4.csv
+  table_sha256: faefcf4d0d8e4eabc44cc1adbed09153cadf1b53c77964cc5c04c4b204bf1f6b
+cane_irrigation:
+  share: cane_irrigated_share.npz
+  share_sha256: bce3a486574a979fec7d406b7b7a35267939291e65e08519414cb1c76846da49
