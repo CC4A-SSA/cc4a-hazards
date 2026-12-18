@@ -46,6 +46,7 @@ nav:
       - Set up a machine: how-to/set-up-a-machine.md
       - Add a stage: how-to/add-a-stage.md
       - Rerun or rebuild a stage: how-to/rerun-a-stage.md
+      - Update the public repository: how-to/update-the-public-repository.md
   - Reference:
       - Command line: reference/cli.md
       - Run settings: reference/run-settings.md

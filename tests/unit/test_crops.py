@@ -27,31 +27,29 @@ def _row(**changes: object) -> dict[str, object]:
         "crop": "maize",
         "mapspam_code": "maiz",
         "stage_order": 1,
-        "stage": "Germination and emergence",
+        "stage": "Stand-in stage 1",
         "duration_group": 1,
-        "duration_min_days": 15,
-        "duration_max_days": 25,
-        "opt_day_low_c": 26,
-        "opt_day_high_c": 31,
-        "max_c": 40,
-        "min_c": 10,
+        "duration_min_days": 12,
+        "duration_max_days": 18,
+        "opt_day_low_c": 19.5,
+        "opt_day_high_c": 26.5,
+        "max_c": 35.5,
+        "min_c": 6.5,
         "basis": "air",
         "figure": 1,
-        "page": 10,
+        "page": 1,
     }
     row.update(changes)
     return {key: value for key, value in row.items() if value is not None}
 
 
-@pytest.mark.crop_table
-def test_table_has_every_crop_and_stage() -> None:
+def test_the_stand_in_has_every_crop_and_stage() -> None:
     table = load_temperature_profiles()
     assert len(table) == 16
     assert sum(len(stages) for stages in table.values()) == 84
     assert {s.basis for stages in table.values() for s in stages} == {"air", "soil"}
 
 
-@pytest.mark.crop_table
 def test_only_bambara_groundnut_lacks_a_mapspam_code() -> None:
     table = load_temperature_profiles()
     assert [crop for crop, stages in table.items() if stages[0].mapspam_code is None] == [
@@ -59,69 +57,65 @@ def test_only_bambara_groundnut_lacks_a_mapspam_code() -> None:
     ]
 
 
-@pytest.mark.crop_table
-def test_maize_tasselling_and_flowering_are_not_swapped() -> None:
-    # The earlier workbook dropped the tasselling box and shifted the rows after it.
-    tasselling, flowering = stages_of("maize")[2:4]
-    assert (tasselling.opt_day_low_c, tasselling.opt_day_high_c, tasselling.max_c) == (19, 30, 39)
-    assert (flowering.opt_day_low_c, flowering.opt_day_high_c, flowering.max_c) == (28, 33, 37)
-    assert tasselling.duration_group == flowering.duration_group
+def test_stages_that_share_a_duration_share_a_group() -> None:
+    # Stand-in: maize stages 3 and 4 share one duration.
+    third, fourth = stages_of("maize")[2:4]
+    assert third.duration_group == fourth.duration_group == 3
+    assert (third.opt_day_low_c, third.opt_day_high_c, third.max_c) == (21.5, 28.5, 37.5)
 
 
-@pytest.mark.crop_table
-def test_values_the_figure_leaves_blank_stay_blank() -> None:
+def test_values_the_table_leaves_blank_stay_blank() -> None:
     assert all(stage.max_c is None for stage in stages_of("cassava"))
-    assert [stage.max_c for stage in stages_of("pearl_millet")] == [45, 49, None, None, 43, None]
+    assert [stage.max_c for stage in stages_of("pearl_millet")] == [
+        35.5,
+        36.5,
+        37.5,
+        38.5,
+        39.5,
+        None,
+    ]
 
 
-@pytest.mark.crop_table
 def test_unknown_crop_lists_the_known_ones() -> None:
     with pytest.raises(KeyError, match="known crops: maize, pearl_millet"):
         stages_of("teff")
 
 
-@pytest.mark.crop_table
-def test_maize_stage_windows_add_up() -> None:
+def test_stage_windows_add_up() -> None:
     windows = stage_windows("maize")
     assert windows is not None
-    assert windows[0] == StageWindow(1, 0, 0, 15, 25)
-    assert windows[2] == StageWindow(3, 40, 65, 55, 85)
-    assert windows[3] == StageWindow(4, 40, 65, 55, 85)  # shares one duration with tasselling
-    assert windows[5] == StageWindow(6, 90, 130, 100, 145)
+    assert windows[0] == StageWindow(1, 0, 0, 12, 18)
+    assert windows[2] == StageWindow(3, 24, 36, 36, 54)
+    assert windows[3] == StageWindow(4, 24, 36, 36, 54)  # shares one duration with stage 3
+    assert windows[5] == StageWindow(6, 48, 72, 60, 90)
 
 
-@pytest.mark.crop_table
 def test_open_ended_last_stage_has_no_latest_end() -> None:
     windows = stage_windows("yam")
     assert windows is not None
-    assert windows[-1] == StageWindow(4, 50, 65, 85, None)
+    assert windows[-1] == StageWindow(4, 36, 54, 48, None)
 
 
-@pytest.mark.crop_table
 def test_crop_without_durations_has_no_windows() -> None:
     assert stage_windows("cassava") is None
 
 
-@pytest.mark.crop_table
 def test_heat_thresholds_follow_the_temperature_bands() -> None:
-    flowering = stages_of("maize")[3]
-    assert heat_thresholds(flowering) == HeatThresholds(33, 35, 37)
-    assert heat_thresholds(flowering, severe_fraction=0.25) == HeatThresholds(33, 34, 37)
+    stage = stages_of("maize")[3]  # optimum to 29.5, ceiling 38.5
+    assert heat_thresholds(stage) == HeatThresholds(29.5, 34, 38.5)
+    assert heat_thresholds(stage, severe_fraction=0.25) == HeatThresholds(29.5, 31.75, 38.5)
 
 
-@pytest.mark.crop_table
 def test_heat_thresholds_without_a_ceiling_stop_at_moderate() -> None:
-    assert heat_thresholds(stages_of("cassava")[0]) == HeatThresholds(30, None, None)
+    assert heat_thresholds(stages_of("cassava")[0]) == HeatThresholds(26.5, None, None)
 
 
-@pytest.mark.crop_table
 def test_soil_temperatures_give_no_heat_thresholds() -> None:
-    sprouting, early_vegetative = stages_of("potato")[:2]
-    assert heat_thresholds(sprouting) is None
-    assert heat_thresholds(early_vegetative) == HeatThresholds(27, 32, 37)
+    soil, air = stages_of("potato")[:2]
+    assert heat_thresholds(soil) is None
+    assert heat_thresholds(air) == HeatThresholds(27.5, 32, 36.5)
 
 
-@pytest.mark.crop_table
 def test_severe_fraction_must_be_a_fraction() -> None:
     with pytest.raises(ValueError, match="between 0 and 1"):
         heat_thresholds(stages_of("maize")[0], severe_fraction=1.5)
@@ -129,7 +123,6 @@ def test_severe_fraction_must_be_a_fraction() -> None:
         window_thresholds("maize", severe_fraction=-0.1)
 
 
-@pytest.mark.crop_table
 def test_every_crop_has_exactly_one_heat_window() -> None:
     table = load_temperature_profiles()
     assert not set(REPRODUCTIVE_STAGES) & WHOLE_SEASON
@@ -138,7 +131,6 @@ def test_every_crop_has_exactly_one_heat_window() -> None:
         assert 1 < first <= last <= len(table[crop]), crop
 
 
-@pytest.mark.crop_table
 def test_no_heat_window_splits_a_shared_duration() -> None:
     for crop, stages in load_temperature_profiles().items():
         window = heat_window(crop)
@@ -148,28 +140,19 @@ def test_no_heat_window_splits_a_shared_duration() -> None:
             assert groups[window.last_stage] != groups[window.last_stage + 1], crop
 
 
-@pytest.mark.crop_table
-def test_maize_window_runs_from_tasselling_to_kernel_development() -> None:
-    assert heat_window("maize") == HeatWindow("maize", "reproductive", 3, 5, 40, 65, 50, 65)
-    assert [s.stage for s in stages_of("maize")[2:5]] == [
-        "Tasselling",
-        "Flowering, anthesis",
-        "Kernel development",
-    ]
+def test_the_reproductive_window_spans_its_stages() -> None:
+    assert heat_window("maize") == HeatWindow("maize", "reproductive", 3, 5, 24, 36, 24, 36)
 
 
-@pytest.mark.crop_table
 def test_root_and_tuber_crops_are_judged_over_the_whole_season() -> None:
-    assert heat_window("yam") == HeatWindow("yam", "season", 1, 4, 0, 0, 85, None)
+    assert heat_window("yam") == HeatWindow("yam", "season", 1, 4, 0, 0, 48, None)
     assert heat_window("cassava") == HeatWindow("cassava", "season", 1, 6, None, None, None, None)
 
 
-@pytest.mark.crop_table
 def test_open_ended_reproductive_window_has_no_longest_length() -> None:
-    assert heat_window("cowpea") == HeatWindow("cowpea", "reproductive", 4, 5, 35, 45, 35, None)
+    assert heat_window("cowpea") == HeatWindow("cowpea", "reproductive", 4, 5, 36, 54, 24, None)
 
 
-@pytest.mark.crop_table
 def test_crop_without_a_heat_window_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(crops, "WHOLE_SEASON", frozenset())
     with pytest.raises(ValueError, match="no heat window assigned"):
@@ -178,27 +161,22 @@ def test_crop_without_a_heat_window_is_an_error(monkeypatch: pytest.MonkeyPatch)
         heat_window("teff")
 
 
-@pytest.mark.crop_table
 def test_window_thresholds_take_the_lowest_value_in_the_window() -> None:
-    # Maize: optimum upper ends 30, 33, 30 and ceilings 39, 37, 36 across the three stages.
-    assert window_thresholds("maize") == HeatThresholds(30, 33, 36)
-    assert window_thresholds("maize", severe_fraction=0.25) == HeatThresholds(30, 31.5, 36)
-    # Sorghum keeps the flowering ceiling of 37, not the 40 of the stage after it.
-    assert window_thresholds("sorghum") == HeatThresholds(28, 32.5, 37)
+    # Maize, stages 3 to 5: optimum upper ends 28.5 to 30.5, ceilings 37.5 to 39.5.
+    assert window_thresholds("maize") == HeatThresholds(28.5, 33, 37.5)
+    assert window_thresholds("maize", severe_fraction=0.25) == HeatThresholds(28.5, 30.75, 37.5)
 
 
-@pytest.mark.crop_table
 def test_window_thresholds_use_a_ceiling_from_any_stage_that_has_one() -> None:
-    # Pearl millet: grain filling has no ceiling, flowering has 43.
-    assert window_thresholds("pearl_millet") == HeatThresholds(29, 36, 43)
-    assert window_thresholds("sunflower") == HeatThresholds(25, None, None)
-    assert window_thresholds("cassava") == HeatThresholds(27, None, None)
+    # Pearl millet: stage 6 has no ceiling, stage 5 has 39.5.
+    assert window_thresholds("pearl_millet") == HeatThresholds(30.5, 35, 39.5)
+    assert window_thresholds("sunflower") == HeatThresholds(29.5, None, None)
+    assert window_thresholds("cassava") == HeatThresholds(26.5, None, None)
 
 
-@pytest.mark.crop_table
 def test_window_thresholds_leave_out_soil_temperature_stages() -> None:
-    # Potato: only early vegetative growth is an air temperature.
-    assert window_thresholds("potato") == HeatThresholds(27, 32, 37)
+    # Potato: stage 1 is a soil temperature, so the window starts from stage 2.
+    assert window_thresholds("potato") == HeatThresholds(27.5, 32, 36.5)
     soil_only = tuple(s for s in stages_of("potato") if s.basis == "soil")
     assert crops._bands(soil_only, 0.5) is None
 
@@ -209,8 +187,8 @@ def test_window_thresholds_leave_out_soil_temperature_stages() -> None:
         ({"opt_day_low_c": 32}, "optimum day range is reversed"),
         ({"opt_night_low_c": 20}, "both ends or neither"),
         ({"opt_night_low_c": 25, "opt_night_high_c": 20}, "optimum night range is reversed"),
-        ({"max_c": 30}, "maximum is below"),
-        ({"min_c": 27}, "minimum is above"),
+        ({"max_c": 25}, "maximum is below"),
+        ({"min_c": 21}, "minimum is above"),
         ({"duration_group": None}, "needs a duration group"),
         ({"duration_max_days": 10}, "duration range is reversed"),
         ({"basis": "leaf"}, "basis"),
@@ -230,7 +208,7 @@ def _stages(*rows: dict[str, object]) -> tuple[StageProfile, ...]:
     ("rows", "message"),
     [
         ((_row(), _row(stage_order=3, duration_group=2)), "without gaps"),
-        ((_row(), _row(stage_order=2, duration_group=2, page=11)), "same on every row"),
+        ((_row(), _row(stage_order=2, duration_group=2, page=2)), "same on every row"),
         (
             (
                 _row(),
@@ -256,7 +234,6 @@ def test_inconsistent_crops_are_rejected(rows: tuple[dict[str, object], ...], me
         crops._check_crop("maize", _stages(*rows))
 
 
-@pytest.mark.crop_table
 def test_table_has_no_stray_whitespace_or_unknown_columns() -> None:
     with crops.table_path().open(encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
@@ -297,3 +274,17 @@ def test_without_the_variable_the_table_is_read_from_the_data_root(
 ) -> None:
     monkeypatch.delenv(TABLE_ENV, raising=False)
     assert crops.table_path() == data_dir / "reference" / crops.TABLE
+
+
+@pytest.mark.crop_table
+def test_the_real_table_has_every_crop_and_stage() -> None:
+    table = load_temperature_profiles()
+    assert len(table) == 16
+    assert sum(len(stages) for stages in table.values()) == 84
+    assert {s.basis for stages in table.values() for s in stages} == {"air", "soil"}
+    assert set(REPRODUCTIVE_STAGES) | WHOLE_SEASON == set(table)
+    assert all(
+        stage.note != "Made up for tests; not from any source"
+        for st in table.values()
+        for stage in st
+    )

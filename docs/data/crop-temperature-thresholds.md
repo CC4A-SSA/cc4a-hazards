@@ -10,7 +10,7 @@ or from the path in `CC4A_HAZARDS_CROP_TABLE`. The code accepts only the checked
 
 `6c446c484a0ee2484efc7047c3d890db9513285ba954f5caf4b542c7d73573df`
 
-A different file is refused, so a changed table needs a code change, and the stage keys change with it ([decision 0008](../decisions/0008-stage-outputs.md)). Without the table, the `calendar`, `seasons` and `perennials` stages and the `crops` and `heat-windows` commands stop with a message saying so, and the tests that need it are skipped (`crop_table` marker).
+A different file is refused, so a changed table needs a code change, and the stage keys change with it ([decision 0008](../decisions/0008-stage-outputs.md)). Without the table, the `calendar`, `seasons` and `perennials` stages and the `crops` and `heat-windows` commands stop with a message saying so, and the one test that reads it (`crop_table` marker) is skipped. Every other test reads a made-up stand-in, `tests/data/crop_table_standin.csv`: the same crops, MapSPAM codes and number of stages, with temperatures and durations from a formula, so no value of the report is in the repository.
 
 To build the table, transcribe the report's temperature figures into the columns below, one row per stage, and check it with `scripts/verify_concern_table.py` ([How the table was checked](#how-the-table-was-checked)).
 

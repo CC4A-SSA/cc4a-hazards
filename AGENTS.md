@@ -17,7 +17,7 @@ Run tools through `uv run` or `make`. Do not call a system Python, pip or conda.
 
 - **This repository is public.** Never write internal IP addresses, internal host names, mount identifiers or credentials, in code, docs, commit messages or pasted output. Not even to recommend removing them. `scripts/check_hygiene.sh` checks for the common cases; it does not replace reading what you paste.
 - **No data in git**, including small samples of third-party data. Tests build synthetic arrays. The one exception is a small table of parameters the code needs, such as crop thresholds: it goes in `src/cc4a_hazards/data/`, with a page under `docs/data/` giving its source and a row in the licence register, and only if its licence allows publishing it. A table whose terms do not (such as the Concern crop table) is read from the data root and pinned by SHA-256 in code.
-- **Do not push, publish, open a pull request or upload data** unless the person you work for asked for that step.
+- **Do not push, publish, open a pull request or upload data** unless the person you work for asked for that step. On the maintainer's machine only the `public` line may be pushed, by the routine in [update the public repository](docs/how-to/update-the-public-repository.md); `main` there holds history that may not be published.
 - **Commit only files you changed for the task.** Leave other people's work alone.
 - **Do not weaken a check to get it to pass.** No blanket `# type: ignore`, `# noqa`, skipped tests or loosened tolerances. If a check is wrong, say so and stop.
 

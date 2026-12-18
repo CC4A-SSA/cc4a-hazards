@@ -1,5 +1,6 @@
+import hashlib
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,12 @@ NO_CROP_TABLE = (
     "needs the Concern Worldwide (2017) crop temperature table, which is not in this "
     "repository (docs/data/crop-temperature-thresholds.md)"
 )
+STAND_IN = REPO / "tests" / "data" / "crop_table_standin.csv"
+"""A made-up crop table with the real table's crops and stage counts and invented values.
+
+Tests without the ``crop_table`` marker read it, so they run where the real table is
+absent (the public repository's CI). See ``tests/data/README.md``."""
+STAND_IN_SHA256 = hashlib.sha256(STAND_IN.read_bytes()).hexdigest()
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:
@@ -39,16 +46,24 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _no_data_root(monkeypatch: pytest.MonkeyPatch) -> None:
+def _no_data_root(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
     """Never let a test see the machine's real data root, so nothing is written there.
 
-    The crop temperature table, read-only, stays visible where one was found.
+    Tests marked ``crop_table`` read the real crop temperature table (read-only; they are
+    skipped without it). Every other test reads the made-up stand-in, accepted in place
+    of the checked table for that test only.
     """
     monkeypatch.delenv(DATA_ROOT_ENV, raising=False)
-    if CROP_TABLE is None:
-        monkeypatch.delenv(crops.TABLE_ENV, raising=False)
-    else:
+    if request.node.get_closest_marker("crop_table") and CROP_TABLE is not None:
         monkeypatch.setenv(crops.TABLE_ENV, str(CROP_TABLE))
+    else:
+        monkeypatch.setenv(crops.TABLE_ENV, str(STAND_IN))
+        monkeypatch.setattr(crops, "TABLE_SHA256", STAND_IN_SHA256)
+    crops.load_temperature_profiles.cache_clear()
+    yield
+    crops.load_temperature_profiles.cache_clear()
 
 
 @pytest.fixture

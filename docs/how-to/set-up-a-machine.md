@@ -30,7 +30,7 @@ Room needed, measured on the Kenya runs: see [the dekadal cube](../data/dekadal-
 
 ## Add the crop temperature table
 
-The `calendar`, `seasons` and `perennials` stages need the crop temperature table transcribed from Concern Worldwide (2017). Its terms do not allow publishing it, so it is not in this repository. Put the checked transcription at `$CC4A_HAZARDS_DATA/reference/crop_temperature_concern2017.csv`, or point `CC4A_HAZARDS_CROP_TABLE` at it. See [crop temperature thresholds](../data/crop-temperature-thresholds.md) for how to build and check it. Without it those stages stop with a message, and the tests that need it are skipped.
+The `calendar`, `seasons` and `perennials` stages need the crop temperature table transcribed from Concern Worldwide (2017). Its terms do not allow publishing it, so it is not in this repository. Put the checked transcription at `$CC4A_HAZARDS_DATA/reference/crop_temperature_concern2017.csv`, or point `CC4A_HAZARDS_CROP_TABLE` at it. See [crop temperature thresholds](../data/crop-temperature-thresholds.md) for how to build and check it. Without it those stages stop with a message. The tests run on a made-up stand-in table and do not need it.
 
 ## Shared servers
 

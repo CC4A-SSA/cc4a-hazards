@@ -105,23 +105,21 @@ def test_invalid_settings_exit_1(tmp_path: Path) -> None:
     assert "invalid run settings" in result.output
 
 
-@pytest.mark.crop_table
 def test_crops_lists_every_crop_with_its_coverage() -> None:
     result = runner.invoke(app, ["crops"])
     assert result.exit_code == 0
     lines = result.output.splitlines()
     assert len(lines) == 17
-    assert lines[1].split() == ["maize", "maiz", "6", "6", "6", "100-145"]
+    assert lines[1].split() == ["maize", "maiz", "6", "6", "6", "60-90"]
     assert "cassava" in result.output
     assert "not given" in result.output
 
 
-@pytest.mark.crop_table
 def test_heat_windows_lists_every_crop_with_its_thresholds() -> None:
     result = runner.invoke(app, ["heat-windows"])
     assert result.exit_code == 0
     lines = [line.split() for line in result.output.splitlines()]
     assert len(lines) == 17
-    assert lines[1] == ["maize", "reproductive", "3-5/6", "40-65", "50-65", "30", "33", "36"]
-    assert ["cassava", "season", "1-6/6", "-", "-", "27", "-", "-"] in lines
-    assert ["cowpea", "reproductive", "4-5/5", "35-45", "35+", "28", "31.5", "35"] in lines
+    assert lines[1] == ["maize", "reproductive", "3-5/6", "24-36", "24-36", "28.5", "33", "37.5"]
+    assert ["cassava", "season", "1-6/6", "-", "-", "26.5", "-", "-"] in lines
+    assert ["cowpea", "reproductive", "4-5/5", "36-54", "24+", "29.5", "34", "38.5"] in lines

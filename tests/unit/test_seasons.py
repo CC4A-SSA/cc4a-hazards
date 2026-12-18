@@ -196,7 +196,6 @@ def _seasons(make_run: MakeRun, root: Path) -> tuple[dict[str, object], xr.Datas
     return dict(details), opened
 
 
-@pytest.mark.crop_table
 def test_the_stage_sums_each_crops_windows_by_year(
     make_run: MakeRun,
     tmp_path: Path,
@@ -236,7 +235,6 @@ def test_the_stage_sums_each_crops_windows_by_year(
     assert loss_rows["cowpea"]["heat"] is None
 
 
-@pytest.mark.crop_table
 def test_the_stage_refuses_a_heat_base_the_cube_lacks(
     make_run: MakeRun,
     tmp_path: Path,

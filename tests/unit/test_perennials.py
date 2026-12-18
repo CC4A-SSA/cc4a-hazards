@@ -94,7 +94,6 @@ def test_tea_starts_when_it_is_warm_again() -> None:
     assert np.isnan(start[1])
 
 
-@pytest.mark.crop_table
 def test_the_stage_writes_windows_tiers_and_flags_per_harvest(
     make_run: MakeRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -167,7 +166,6 @@ def test_the_cane_share_is_read_at_cell_centres(
         perennials.load_cane_share(bad, grid)
 
 
-@pytest.mark.crop_table
 def test_irrigated_cane_gets_no_drought_window(
     make_run: MakeRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

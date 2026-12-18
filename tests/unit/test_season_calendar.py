@@ -104,25 +104,24 @@ def test_the_photoperiod_rule_shortens_a_late_sown_crop() -> None:
     assert got.tolist() == [152, 122, 92]
 
 
-@pytest.mark.crop_table
 def test_concern_durations_give_a_length_and_say_how() -> None:
-    assert concern_days("maize") == (122, CONCERN_SUM)
-    assert concern_days("cowpea") == (70, CONCERN_MIN)
+    # Stand-in table: maize 60 to 90 days, cowpea from 60 days with no upper end.
+    assert concern_days("maize") == (75, CONCERN_SUM)
+    assert concern_days("cowpea") == (60, CONCERN_MIN)
     assert concern_days("pigeon_pea") == (None, DEFAULT)
 
 
-@pytest.mark.crop_table
 def test_the_heat_window_keeps_its_share_of_the_season() -> None:
-    start, days = heat_offsets("maize", np.array([122.0, 244.0, np.nan]))
-    # Concern: the window starts 40 to 65 days after sowing and lasts 50 to 65 days.
-    assert start[:2].tolist() == [52, 105]
-    assert days[:2].tolist() == [58, 115]
+    start, days = heat_offsets("maize", np.array([75.0, 150.0, np.nan]))
+    # Stand-in: a 75-day crop whose window starts 24 to 36 days after sowing and lasts
+    # 24 to 36 days, so 30 and 30 at 75 days, twice that at 150.
+    assert start[:2].tolist() == [30, 60]
+    assert days[:2].tolist() == [30, 60]
     assert np.isnan(start[2])
     whole_start, whole_days = heat_offsets("potato", np.array([98.0]))
     assert (whole_start[0], whole_days[0]) == (0, 98)
 
 
-@pytest.mark.crop_table
 def test_the_methods_table_names_known_crops_and_a_maize_thermal_time() -> None:
     methods = {m.crop: m for m in load_methods()}
     maize = methods["maize"]
@@ -207,7 +206,6 @@ def _build(cfg: RunConfig, root: Path) -> tuple[dict[str, object], xr.Dataset]:
     return dict(details), opened
 
 
-@pytest.mark.crop_table
 def test_the_stage_writes_a_calendar_without_a_year_axis(
     make_run: MakeRun, tmp_path: Path, methods: tuple[CycleMethod, ...]
 ) -> None:
@@ -241,10 +239,11 @@ def test_the_stage_writes_a_calendar_without_a_year_axis(
     assert (cal.cycle_class.values[sorghum] == 0).all()
     assert "maize: 1 short, 2 medium, 3 long" in cal.cycle_class.attrs["classes"]
     assert (cal.cycle_days.values[maize, 1, :, 0] == NO_DATE).all()
-    assert (cal.heat_start.values[maize, 0, :, 0] == 43).all()
-    assert (cal.heat_days.values[maize, 0, :, 0] == 47).all()
-    # Outside West Africa sorghum falls back to the Concern durations.
-    assert (cal.cycle_days.values[sorghum, 0, :, 0] == 110).all()
+    # Stand-in table: the window starts at 30/75 of the cycle and lasts 30/75 of it.
+    assert (cal.heat_start.values[maize, 0, :, 0] == 40).all()
+    assert (cal.heat_days.values[maize, 0, :, 0] == 40).all()
+    # Outside West Africa sorghum falls back to the table's durations (84 to 126 days).
+    assert (cal.cycle_days.values[sorghum, 0, :, 0] == 105).all()
     assert (cal.cycle_source.values[sorghum, 0, :, 0] == CONCERN_SUM).all()
     assert cal.cycle_source.attrs["flag_meanings"].split() == list(SOURCE_NAMES)
     crops_report = details["crops"]
@@ -256,7 +255,6 @@ def test_the_stage_writes_a_calendar_without_a_year_axis(
     assert crops_report["maize"]["cells_by_class"]["long"] == 0
 
 
-@pytest.mark.crop_table
 def test_the_photoperiod_rule_applies_in_the_west_african_savanna(
     make_run: MakeRun,
     tmp_path: Path,
@@ -281,7 +279,6 @@ def test_the_photoperiod_rule_applies_in_the_west_african_savanna(
     assert (cal.cycle_source.values[sorghum, 0, :, 2] == CONCERN_SUM).all()
 
 
-@pytest.mark.crop_table
 def test_the_sahel_length_is_cut_short_by_the_same_allowance_as_the_classes(
     make_run: MakeRun,
     tmp_path: Path,
@@ -302,7 +299,6 @@ def test_the_sahel_length_is_cut_short_by_the_same_allowance_as_the_classes(
     assert (cal.cycle_source.values[sorghum, 0, :, 0] == season_calendar.SAHEL_FIXED).all()
 
 
-@pytest.mark.crop_table
 def test_above_the_savanna_the_concern_length_is_kept_and_marked(
     make_run: MakeRun,
     tmp_path: Path,
@@ -314,8 +310,8 @@ def test_above_the_savanna_the_concern_length_is_kept_and_marked(
     monkeypatch.setattr(season_calendar, "SAVANNA_BELOW_MM", 500.0)
     _, cal = _build(_seasonal_run(make_run), tmp_path)
     sorghum = cal.crop.attrs["flag_meanings"].split().index("sorghum")
-    # About 890 mm, above the savanna band: the Concern 110 days, marked as the wet savanna.
-    assert (cal.cycle_days.values[sorghum, 0, :, 0] == 110).all()
+    # About 890 mm, above the savanna band: the table's 105 days, marked as the wet savanna.
+    assert (cal.cycle_days.values[sorghum, 0, :, 0] == 105).all()
     assert (cal.cycle_source.values[sorghum, 0, :, 0] == season_calendar.WET_SAVANNA_FIXED).all()
     # Two-season cells are outside the West African rules and keep their own source.
     assert (cal.cycle_source.values[sorghum, 0, :, 2] == CONCERN_SUM).all()
@@ -360,7 +356,6 @@ def _zone_inputs(data_dir: Path) -> dict[str, str]:
     }
 
 
-@pytest.mark.crop_table
 def test_fixed_days_crops_take_the_trial_median_of_their_zone(
     make_run: MakeRun, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -427,7 +422,6 @@ def test_a_changed_zone_input_or_a_box_off_its_grid_is_refused(data_dir: Path) -
         season_calendar.load_cycle_zones(fix, grid)
 
 
-@pytest.mark.crop_table
 def test_without_a_grid_the_zones_are_warmth_bands_from_the_cube(
     make_run: MakeRun, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -461,7 +455,6 @@ def test_without_a_grid_the_zones_are_warmth_bands_from_the_cube(
     assert "warmth bands" in str(zones_detail["zones"])
 
 
-@pytest.mark.crop_table
 def test_warmth_bands_need_degree_days_above_zero(
     make_run: MakeRun, data_dir: Path, tmp_path: Path, methods: tuple[CycleMethod, ...]
 ) -> None:
