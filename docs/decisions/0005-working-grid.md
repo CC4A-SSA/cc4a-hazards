@@ -14,4 +14,4 @@ Work at the native 0.05° lattice of the sources. The cell size is a run setting
 
 - Hazards are computed at the resolution of the data.
 - Results will differ from the earlier 0.25° outputs by design. Parity tests must follow the earlier order of operations to be meaningful.
-- Whether the 0.05° MapSPAM 2020 grid lines up exactly with the source lattice is to be checked in phase 1. `Grid.is_aligned_with` exists for that check.
+- MapSPAM 2020 is on a 5 arc-minute grid (1/12°), not the 0.05° source lattice. The two share cell edges only every 0.25° (3 MapSPAM cells to 5 run cells), so they cannot be aligned. Hazards stay on the 0.05° lattice. Where a run cell needs a MapSPAM value, it takes the MapSPAM cell that holds its centre ([decision 0030](0030-perennial-windows-and-tiers.md)). Joining hazards to production on the MapSPAM grid, with GAUL 2024 (Pete, 18 Dec 2026), needs hazards moved from 0.05° to 5′. That method is set when the exposure stage is built. (Corrected 18 Dec 2026: this bullet first called the MapSPAM 2020 grid 0.05°.)

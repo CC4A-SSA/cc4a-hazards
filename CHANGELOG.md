@@ -13,6 +13,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Code
 
 ### Fixed
 
+- [Decision 0005](docs/decisions/0005-working-grid.md): MapSPAM 2020 is on a 5 arc-minute grid, not 0.05°, so it cannot line up with the source lattice; run cells take the MapSPAM cell that holds their centre, and the move of hazards to the MapSPAM grid is set with the exposure stage. Text only; no stage key or output changes (18 Dec 2026, Pete: "Correct and publish").
 - Stage keys: the `seasons` key now includes the checksum of the loss-function snapshot (stage field `evidence`, [decision 0008](docs/decisions/0008-stage-outputs.md)), so a remade snapshot gives a new store instead of reusing the old one. Every seasons store key changes; no other stage's key does.
 
 ### Added
