@@ -18,7 +18,10 @@ the store ``perennials.zarr`` holds:
 - ``tier_lagged``: the slot for a lagged tier on harvest t + 1, all 0 while the
   carry-over share is 0;
 - for sugarcane, ``crop_year_degree_days``: sine degree days above 30 degC from onset
-  S1 over 365 days.
+  S1 over 365 days, and ``cane_heat_beyond_valid_range``: that sum against the range of
+  validity of the cane heat loss function, from the evidence snapshot shipped with the
+  package (decision 0022). The heat tier itself (moderate from the evidence table's
+  ``hazard_loss`` band, decision 0017) is not set here.
 
 Cell-level results: ``arabica_main`` (the season, 1 or 2, that carries arabica's main
 crop) and ``arabica_rule`` (which branch of the rule set it).
@@ -43,7 +46,7 @@ from numpy.typing import NDArray
 from pydantic import JsonValue
 from zarr.types import ArrayV3
 
-from cc4a_hazards import store
+from cc4a_hazards import store, validity
 from cc4a_hazards.config import CaneIrrigation, RunConfig, data_root
 from cc4a_hazards.dekad_cube import NO_DEGREE_DAYS
 from cc4a_hazards.dekad_cube import STORE as DEKAD_STORE
@@ -278,7 +281,9 @@ def _days(values: NDArray[np.integer]) -> Floats:
     return np.where(values == NO_DATE, np.nan, values).astype(np.float64)
 
 
-def _variables(group: zarr.Group, years: int) -> dict[str, ArrayV3]:
+def _variables(
+    group: zarr.Group, years: int, cane_valid: validity.ValidRange | None
+) -> dict[str, ArrayV3]:
     dims = ("crop", "harvest", "year", "lat", "lon")
     chunks = (1, 1, years, 128, 128)
     out = {}
@@ -317,6 +322,19 @@ def _variables(group: zarr.Group, years: int) -> dict[str, ArrayV3]:
             "units": "degC day",
             "scale_factor": 0.01,
             "add_offset": 0.0,
+        },
+    )
+    out["cane_heat_beyond_valid_range"] = store.add_variable(
+        group,
+        "cane_heat_beyond_valid_range",
+        ("year", "lat", "lon"),
+        "int8",
+        (years, 128, 128),
+        None,
+        validity.flag_attrs(cane_valid)
+        | {
+            "long_name": "Sugarcane: crop-year degree days against the heat loss function's "
+            "range of validity"
         },
     )
     out["cane_irrigated_share"] = store.add_variable(
@@ -451,7 +469,9 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
             "flag_meanings": " ".join(CROPS),
         },
     )
-    targets = _variables(group, years.size)
+    cane_valid = validity.range_for(validity.load_table(), "sugarcane", "heat")
+    targets = _variables(group, years.size, cane_valid)
+    cane_beyond = [0, 0]
     fix = cfg.cane_irrigation
     cane_share = load_cane_share(fix, grid) if fix else np.full(grid.shape, np.nan)
     cut_off = fix.cut_off if fix else np.inf
@@ -619,8 +639,15 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
                     targets["crop_year_degree_days"][:, band] = _scaled(heat, 0.01).reshape(
                         n_years, *shape
                     )
+                    beyond = validity.flag(heat, np.isfinite(heat), cane_valid)
+                    targets["cane_heat_beyond_valid_range"][:, band] = beyond.reshape(
+                        n_years, *shape
+                    )
+                    cane_beyond[0] += int(np.isin(beyond, (validity.ABOVE, validity.BELOW)).sum())
+                    cane_beyond[1] += int((beyond >= 0).sum())
         log.info("perennials: rows %d to %d done", band.start, band.stop)
     store.finish(out / STORE)
+    source = validity.snapshot_source()
     return {
         "crops": list(CROPS),
         "years": [int(years[0]), int(years[-1])],
@@ -636,5 +663,12 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
             if fix
             else "not applied: the run sets no cane_irrigation"
         ),
+        "cane_heat_beyond_valid_range": {
+            "crop_years_beyond": cane_beyond[0],
+            "crop_years_judged": cane_beyond[1],
+            "valid_metric_max": None if cane_valid is None else cane_valid.high,
+        },
+        "evidence_commit": source.get("commit", ""),
+        "evidence_snapshot_sha256": source.get("snapshot_sha256", ""),
         "seconds": round(time.monotonic() - started, 1),
     }

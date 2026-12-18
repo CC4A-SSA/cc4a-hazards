@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from cc4a_hazards import perennials
+from cc4a_hazards import perennials, validity
 from cc4a_hazards.config import CaneIrrigation
 from cc4a_hazards.errors import CheckFailedError
 from cc4a_hazards.grid import Grid
@@ -134,7 +134,32 @@ def test_the_stage_writes_windows_tiers_and_flags_per_harvest(
     assert "not estimated" in ds.drought_tier.attrs["comment"]
     cane = ds.crop_year_degree_days.values
     assert (cane[cane != perennials.INT_FILL] >= 0).all()
+    # Cane crop-years are judged against the heat function's range (decision 0022).
+    beyond = ds.cane_heat_beyond_valid_range.values
+    valid = ds.cane_heat_beyond_valid_range.attrs
+    assert (valid["valid_commodity"], valid["valid_hazard"]) == ("sugarcane", "heat")
+    top = float(valid["valid_metric_max"])
+    held = cane != perennials.INT_FILL
+    assert (beyond[~held] == validity.NO_SEASON).all()
+    assert ((beyond == validity.ABOVE) == (cane > top * 100))[held].all()
+    assert set(np.unique(beyond[held])) <= {validity.WITHIN, validity.ABOVE}
+    counts = details["cane_heat_beyond_valid_range"]
+    assert isinstance(counts, dict)
+    assert counts["crop_years_judged"] == int(held.sum())
+    assert counts["valid_metric_max"] == top
+    assert details["evidence_snapshot_sha256"] == validity.snapshot_source()["snapshot_sha256"]
     assert str(details["irrigated_share"]).startswith("not applied")
+
+
+def test_cane_crop_years_above_the_valid_range_are_flagged() -> None:
+    valid = validity.range_for(validity.load_table(), "sugarcane", "heat")
+    assert valid is not None
+    assert valid.high is not None
+    heat = np.array([[0.0, valid.high, valid.high + 1.0, np.nan]])
+    flags = validity.flag(heat, np.isfinite(heat), valid)
+    assert flags.tolist() == [
+        [validity.WITHIN, validity.WITHIN, validity.ABOVE, validity.NO_SEASON]
+    ]
 
 
 def _share_file(root: Path) -> str:

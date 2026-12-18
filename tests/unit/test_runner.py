@@ -129,22 +129,24 @@ def test_only_the_settings_a_stage_uses_change_its_key(make_run: MakeRun) -> Non
     assert stage_key(dekads, bases) != stage_key(dekads, base)
 
 
-def test_a_remade_evidence_snapshot_changes_only_the_seasons_key(
+def test_a_remade_evidence_snapshot_changes_only_the_keys_of_stages_that_read_it(
     make_run: MakeRun, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     cfg = make_run()
+    readers = {stage.name for stage in STAGES if stage.evidence}
+    assert readers == {"seasons", "perennials"}
     before = {stage.name: stage_key(stage, cfg) for stage in STAGES}
     source = validity.snapshot_source()
     remade = {**source, "snapshot_sha256": "0" * 64}
     monkeypatch.setattr(validity, "snapshot_source", lambda: remade)
     after = {stage.name: stage_key(stage, cfg) for stage in STAGES}
-    assert after["seasons"] != before["seasons"]
-    assert {k: v for k, v in after.items() if k != "seasons"} == {
-        k: v for k, v in before.items() if k != "seasons"
+    assert all(after[name] != before[name] for name in readers)
+    assert {k: v for k, v in after.items() if k not in readers} == {
+        k: v for k, v in before.items() if k not in readers
     }
     # A new commit with the same table keeps the key: the values cannot differ.
     monkeypatch.setattr(validity, "snapshot_source", lambda: {**source, "commit": "1" * 40})
-    assert stage_key(get_stage("seasons"), cfg) == before["seasons"]
+    assert all(stage_key(get_stage(name), cfg) == before[name] for name in readers)
 
 
 def test_minimum_temperature_does_not_change_the_key_of_the_daily_copy(make_run: MakeRun) -> None:
