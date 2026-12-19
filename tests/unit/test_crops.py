@@ -61,17 +61,17 @@ def test_stages_that_share_a_duration_share_a_group() -> None:
     # Stand-in: maize stages 3 and 4 share one duration.
     third, fourth = stages_of("maize")[2:4]
     assert third.duration_group == fourth.duration_group == 3
-    assert (third.opt_day_low_c, third.opt_day_high_c, third.max_c) == (21.5, 28.5, 37.5)
+    assert (third.opt_day_low_c, third.opt_day_high_c, third.max_c) == (21.25, 28.25, 37.25)
 
 
 def test_values_the_table_leaves_blank_stay_blank() -> None:
     assert all(stage.max_c is None for stage in stages_of("cassava"))
     assert [stage.max_c for stage in stages_of("pearl_millet")] == [
-        35.5,
-        36.5,
-        37.5,
-        38.5,
-        39.5,
+        35.25,
+        36.25,
+        37.25,
+        38.25,
+        39.25,
         None,
     ]
 
@@ -84,16 +84,16 @@ def test_unknown_crop_lists_the_known_ones() -> None:
 def test_stage_windows_add_up() -> None:
     windows = stage_windows("maize")
     assert windows is not None
-    assert windows[0] == StageWindow(1, 0, 0, 12, 18)
-    assert windows[2] == StageWindow(3, 24, 36, 36, 54)
-    assert windows[3] == StageWindow(4, 24, 36, 36, 54)  # shares one duration with stage 3
-    assert windows[5] == StageWindow(6, 48, 72, 60, 90)
+    assert windows[0] == StageWindow(1, 0, 0, 12, 17)
+    assert windows[2] == StageWindow(3, 24, 34, 36, 51)
+    assert windows[3] == StageWindow(4, 24, 34, 36, 51)  # shares one duration with stage 3
+    assert windows[5] == StageWindow(6, 48, 68, 60, 85)
 
 
 def test_open_ended_last_stage_has_no_latest_end() -> None:
     windows = stage_windows("yam")
     assert windows is not None
-    assert windows[-1] == StageWindow(4, 36, 54, 48, None)
+    assert windows[-1] == StageWindow(4, 36, 51, 48, None)
 
 
 def test_crop_without_durations_has_no_windows() -> None:
@@ -101,19 +101,19 @@ def test_crop_without_durations_has_no_windows() -> None:
 
 
 def test_heat_thresholds_follow_the_temperature_bands() -> None:
-    stage = stages_of("maize")[3]  # optimum to 29.5, ceiling 38.5
-    assert heat_thresholds(stage) == HeatThresholds(29.5, 34, 38.5)
-    assert heat_thresholds(stage, severe_fraction=0.25) == HeatThresholds(29.5, 31.75, 38.5)
+    stage = stages_of("maize")[3]  # optimum to 29.25, ceiling 38.25
+    assert heat_thresholds(stage) == HeatThresholds(29.25, 33.75, 38.25)
+    assert heat_thresholds(stage, severe_fraction=0.25) == HeatThresholds(29.25, 31.5, 38.25)
 
 
 def test_heat_thresholds_without_a_ceiling_stop_at_moderate() -> None:
-    assert heat_thresholds(stages_of("cassava")[0]) == HeatThresholds(26.5, None, None)
+    assert heat_thresholds(stages_of("cassava")[0]) == HeatThresholds(26.25, None, None)
 
 
 def test_soil_temperatures_give_no_heat_thresholds() -> None:
     soil, air = stages_of("potato")[:2]
     assert heat_thresholds(soil) is None
-    assert heat_thresholds(air) == HeatThresholds(27.5, 32, 36.5)
+    assert heat_thresholds(air) == HeatThresholds(27.25, 31.75, 36.25)
 
 
 def test_severe_fraction_must_be_a_fraction() -> None:
@@ -141,7 +141,7 @@ def test_no_heat_window_splits_a_shared_duration() -> None:
 
 
 def test_the_reproductive_window_spans_its_stages() -> None:
-    assert heat_window("maize") == HeatWindow("maize", "reproductive", 3, 5, 24, 36, 24, 36)
+    assert heat_window("maize") == HeatWindow("maize", "reproductive", 3, 5, 24, 34, 24, 34)
 
 
 def test_root_and_tuber_crops_are_judged_over_the_whole_season() -> None:
@@ -150,7 +150,7 @@ def test_root_and_tuber_crops_are_judged_over_the_whole_season() -> None:
 
 
 def test_open_ended_reproductive_window_has_no_longest_length() -> None:
-    assert heat_window("cowpea") == HeatWindow("cowpea", "reproductive", 4, 5, 36, 54, 24, None)
+    assert heat_window("cowpea") == HeatWindow("cowpea", "reproductive", 4, 5, 36, 51, 24, None)
 
 
 def test_crop_without_a_heat_window_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -162,21 +162,21 @@ def test_crop_without_a_heat_window_is_an_error(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_window_thresholds_take_the_lowest_value_in_the_window() -> None:
-    # Maize, stages 3 to 5: optimum upper ends 28.5 to 30.5, ceilings 37.5 to 39.5.
-    assert window_thresholds("maize") == HeatThresholds(28.5, 33, 37.5)
-    assert window_thresholds("maize", severe_fraction=0.25) == HeatThresholds(28.5, 30.75, 37.5)
+    # Maize, stages 3 to 5: optimum upper ends 28.25 to 30.25, ceilings 37.25 to 39.25.
+    assert window_thresholds("maize") == HeatThresholds(28.25, 32.75, 37.25)
+    assert window_thresholds("maize", severe_fraction=0.25) == HeatThresholds(28.25, 30.5, 37.25)
 
 
 def test_window_thresholds_use_a_ceiling_from_any_stage_that_has_one() -> None:
-    # Pearl millet: stage 6 has no ceiling, stage 5 has 39.5.
-    assert window_thresholds("pearl_millet") == HeatThresholds(30.5, 35, 39.5)
-    assert window_thresholds("sunflower") == HeatThresholds(29.5, None, None)
-    assert window_thresholds("cassava") == HeatThresholds(26.5, None, None)
+    # Pearl millet: stage 6 has no ceiling, stage 5 has 39.25.
+    assert window_thresholds("pearl_millet") == HeatThresholds(30.25, 34.75, 39.25)
+    assert window_thresholds("sunflower") == HeatThresholds(29.25, None, None)
+    assert window_thresholds("cassava") == HeatThresholds(26.25, None, None)
 
 
 def test_window_thresholds_leave_out_soil_temperature_stages() -> None:
     # Potato: stage 1 is a soil temperature, so the window starts from stage 2.
-    assert window_thresholds("potato") == HeatThresholds(27.5, 32, 36.5)
+    assert window_thresholds("potato") == HeatThresholds(27.25, 31.75, 36.25)
     soil_only = tuple(s for s in stages_of("potato") if s.basis == "soil")
     assert crops._bands(soil_only, 0.5) is None
 

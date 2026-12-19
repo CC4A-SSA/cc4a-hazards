@@ -110,7 +110,7 @@ def test_crops_lists_every_crop_with_its_coverage() -> None:
     assert result.exit_code == 0
     lines = result.output.splitlines()
     assert len(lines) == 17
-    assert lines[1].split() == ["maize", "maiz", "6", "6", "6", "60-90"]
+    assert lines[1].split() == ["maize", "maiz", "6", "6", "6", "60-85"]
     assert "cassava" in result.output
     assert "not given" in result.output
 
@@ -120,6 +120,15 @@ def test_heat_windows_lists_every_crop_with_its_thresholds() -> None:
     assert result.exit_code == 0
     lines = [line.split() for line in result.output.splitlines()]
     assert len(lines) == 17
-    assert lines[1] == ["maize", "reproductive", "3-5/6", "24-36", "24-36", "28.5", "33", "37.5"]
-    assert ["cassava", "season", "1-6/6", "-", "-", "26.5", "-", "-"] in lines
-    assert ["cowpea", "reproductive", "4-5/5", "36-54", "24+", "29.5", "34", "38.5"] in lines
+    assert lines[1] == [
+        "maize",
+        "reproductive",
+        "3-5/6",
+        "24-34",
+        "24-34",
+        "28.25",
+        "32.75",
+        "37.25",
+    ]
+    assert ["cassava", "season", "1-6/6", "-", "-", "26.25", "-", "-"] in lines
+    assert ["cowpea", "reproductive", "4-5/5", "36-51", "24+", "29.25", "33.75", "38.25"] in lines

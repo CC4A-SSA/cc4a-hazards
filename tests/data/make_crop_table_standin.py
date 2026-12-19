@@ -66,7 +66,7 @@ def rows() -> list[dict[str, object]]:
             if not (shared and i == shared[1]):
                 group += 1
             timed = crop not in NO_DURATIONS
-            low = 18.5 + i
+            low = 18.25 + i
             out.append(
                 {
                     "crop": crop,
@@ -77,11 +77,11 @@ def rows() -> list[dict[str, object]]:
                     "duration_min_days": 12 if timed else "",
                     "duration_max_days": ""
                     if not timed or (crop in OPEN_ENDED and i == stages)
-                    else 18,
+                    else 17,
                     "opt_day_low_c": low,
                     "opt_day_high_c": low + 7,
                     "max_c": "" if i in NO_CEILING.get(crop, ()) else low + 16,
-                    "min_c": 6.5,
+                    "min_c": 6.25,
                     "basis": "soil" if i in SOIL.get(crop, ()) else "air",
                     "figure": 1,
                     "page": 1,

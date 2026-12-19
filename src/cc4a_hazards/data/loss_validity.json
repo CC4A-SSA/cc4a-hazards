@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/CC4A-SSA/evidence",
   "path": "tables/loss_functions.csv",
-  "commit": "b974ccd60744ace33a35239d78272fd6c51626c3",
-  "source_sha256": "782f69539b03776d76c0a6f1d2347460919b84f27752a95d1a2ad8456cd492f7",
+  "commit": "ac65a863183ef64b2281ee70f49ccb77ebed1310",
+  "source_sha256": "1d0a30f33291d62629f45e3721a21424340a4647c5121ee578065f31b9c82b0f",
   "snapshot_sha256": "4a6fe12cdba41d9211ce088d20fd7a8ed16f604a76d384fc4746312eba5f1237",
-  "made_at": "2026-12-18T07:55:45Z"
+  "made_at": "2026-12-19T17:06:37Z"
 }

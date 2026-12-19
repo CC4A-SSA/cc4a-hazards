@@ -8,7 +8,7 @@ with its source recorded beside it in `src/cc4a_hazards/data/loss_validity.json`
 
 ## Source
 
-The CC4A evidence tables: `tables/loss_functions.csv` in the cc4a-evidence repository (<https://github.com/CC4A-SSA/evidence>), at commit [`da8aae5f7857d9be9e948f2e95c39bc3dee851d2`](https://github.com/CC4A-SSA/evidence/commit/da8aae5f7857d9be9e948f2e95c39bc3dee851d2) (17 Dec 2026; on GitHub once cc4a-evidence is pushed). The values are those of the evidence tables, not of this pipeline, and are **Pending expert review** there. This copy changes only when the snapshot is remade from a newer commit.
+The CC4A evidence tables: `tables/loss_functions.csv` in the cc4a-evidence repository (<https://github.com/CC4A-SSA/evidence>), at commit [`ac65a863183ef64b2281ee70f49ccb77ebed1310`](https://github.com/CC4A-SSA/evidence/commit/ac65a863183ef64b2281ee70f49ccb77ebed1310) (pinned 19 Dec 2026; public). The values are those of the evidence tables, not of this pipeline, and are **Pending expert review** there. This copy changes only when the snapshot is remade from a newer commit.
 
 ## What the table holds
 
