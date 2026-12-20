@@ -103,7 +103,7 @@ Measured on the rebuilt stores, 20 Dec 2026, calendar version 7 (trial medians o
 1. Whether a coarse unit (Kenya, Ethiopia) should be used even where it matches only partly.
 2. Second and third RiceAtlas seasons in cells where the pipeline finds one rain season.
 3. Whether `MATURITYS` and `MATURITYE` should give a spread. The paper calls them the onset and end of the maturity duration range but does not say how they were made; they are given in 528 African seasons, none of them transplanted, and hold `MATURITY` in 86 % of those. The dictionary calls them the start and end of "maturity duration". They cannot bound the field cycle of transplanted rice.
-4. **Ethiopia's 223-day season** in the Kenya run's box: one unit planted on day 135, taken as it stands.
+4. **Ethiopia's 223-day season in the Kenya run's box.** One Ethiopian unit, planted on day 135, sets the rice cycle of 669 first-season cells, taken as it stands. Whether so long a season should stand there is Pending expert review.
 
 ## References
 
