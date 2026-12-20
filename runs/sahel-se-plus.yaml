@@ -63,6 +63,11 @@ tmax_offset_shift_se: 1
 cycle_zones:
   table: cycle_length_zones_thermal4.csv
   table_sha256: faefcf4d0d8e4eabc44cc1adbed09153cadf1b53c77964cc5c04c4b204bf1f6b
+# RiceAtlas rice calendars (docs/decisions/0033; Laborte et al. 2017, CC0), rasterised by
+# scripts/riceatlas_units.py from the shapefile and kept under inputs/ in the data root.
+rice_calendar:
+  units: riceatlas_africa.npz
+  sha256: 7450f5b65c3b2b27a2c1076468fc0144bc49dafc94f7b8fb921c8ebe333b0f2f
 cane_irrigation:
   share: cane_irrigated_share.npz
   share_sha256: bce3a486574a979fec7d406b7b7a35267939291e65e08519414cb1c76846da49

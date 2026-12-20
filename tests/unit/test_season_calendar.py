@@ -6,7 +6,7 @@ import pytest
 import xarray as xr
 
 from cc4a_hazards import acquire, dekad_cube, onset, season_calendar, tmax_offset
-from cc4a_hazards.config import CycleZones, RunConfig
+from cc4a_hazards.config import CycleZones, RiceCalendar, RunConfig
 from cc4a_hazards.errors import CheckFailedError
 from cc4a_hazards.grid import Grid
 from cc4a_hazards.onset import NO_DATE, day_of_year
@@ -473,3 +473,98 @@ def test_warmth_bands_need_degree_days_above_zero(
     }
     with pytest.raises(CheckFailedError, match=r"above 0\.0 degC"):
         _build(_seasonal_run(make_run, cycle_zones=zones), tmp_path)
+
+
+def _rice_units(data_dir: Path, *, seasons: list[tuple[int, int, int]]) -> dict[str, object]:
+    """RiceAtlas units over the source grid: unit 7 from source row 7 down, none above.
+
+    Source row 6 is the top row of the run's box (north 2, at 0.5 degrees from 5).
+
+    ``seasons`` gives, for each RiceAtlas season of unit 7, its planting peak (day of the
+    year, from 1), ``MATURITY`` and seedling age.
+    """
+    inputs = data_dir / "inputs"
+    inputs.mkdir(exist_ok=True)
+    unit = np.full((synthetic.NROWS, synthetic.NCOLS), 7, dtype=np.uint16)
+    unit[:7] = 0
+    per_season = np.zeros((2, 3, 3))
+    for k, values in enumerate(seasons):
+        per_season[1, k] = values
+    path = inputs / "rice.npz"
+    np.savez_compressed(
+        path,
+        unit=unit,
+        west=np.array(synthetic.WEST),
+        north=np.array(synthetic.NORTH),
+        step=np.array(synthetic.RES),
+        objectid=np.array([3, 7], dtype=np.int32),
+        plant_pk=per_season[:, :, 0],
+        maturity=per_season[:, :, 1],
+        seed_age=per_season[:, :, 2],
+    )
+    return {"units": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def test_rice_takes_the_riceatlas_season_that_matches_its_sowing(
+    make_run: MakeRun, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rice_method = CycleMethod("rice", "fixed", None, None, (), (), None, 7.0)
+    monkeypatch.setattr(season_calendar, "load_methods", lambda: (*METHODS, rice_method))
+    # Season 1 is planted on day 101 (100 after 1 January) without a seedling age; season 2
+    # is sown in the nursery on day 266 and goes into the field 20 days later, on day 285.
+    fix = _rice_units(data_dir, seasons=[(101, 130, -1), (266, 160, 20)])
+    cfg = _seasonal_run(make_run, rice_calendar={**fix, "match_days": 10})
+    details, cal = _build(cfg, tmp_path)
+    rice = cal.crop.attrs["flag_meanings"].split().index("rice")
+    cycle, source = cal.cycle_days.values[rice], cal.cycle_source.values[rice]
+    fallback, code = concern_days("rice")
+    assert fallback is not None
+    # One-season column (onset near day 100): season 1, less the 7-day harvest gap.
+    assert (cycle[0, 1:, 0] == 130 - 7).all()
+    assert (source[0, 1:, 0] == season_calendar.RICEATLAS).all()
+    # Two-season columns: the second rains (onset near 285) match the transplanted season
+    # only once the seedling age is added; its 20 days in the nursery are not counted.
+    assert (cycle[1, 1:, 1:6] == 160 - 20 - 7).all()
+    assert (source[1, 1:, 1:6] == season_calendar.RICEATLAS).all()
+    # The first rains (onset near day 70) match neither season, and the top row has no
+    # unit: both keep the rule they had.
+    assert (source[0, 1:, 1:6] == code).all()
+    assert (cycle[0, 1:, 1:6] == fallback).all()
+    assert (source[:, 0] != season_calendar.RICEATLAS).all()
+    report = details["rice_calendar"]
+    assert isinstance(report, dict)
+    assert report["match_days"] == 10
+    # Season 1 has no seedling age (-1), which the report counts.
+    assert report["first_season_cells_without_seedling_age"] == cal.sizes["lat"] - 1
+    crops = details["crops"]
+    assert isinstance(crops, dict)
+    assert crops["rice"]["cells_by_source"]["riceatlas"] == cal.sizes["lat"] - 1
+
+
+def test_the_riceatlas_match_goes_round_the_end_of_the_year(data_dir: Path) -> None:
+    fix = RiceCalendar.model_validate(_rice_units(data_dir, seasons=[(5, 120, 0), (200, 150, 0)]))
+    grid = Grid.from_bbox(
+        synthetic.WEST, synthetic.NORTH - 5, synthetic.WEST + 3, synthetic.NORTH, synthetic.RES
+    )
+    rice = season_calendar.load_rice_units(fix, grid)
+    assert rice.unit.shape == (10, 6)
+    assert (rice.unit[:7] == 0).all()
+    assert (rice.unit[7:] == 7).all()
+    units = np.array([7, 7, 7, 0], dtype=np.uint16)
+    sown = np.array([360.0, 190.0, 100.0, 360.0])
+    days, matched, unknown = season_calendar.riceatlas_days(rice, units, sown, 10)
+    # Day 5 is day 4 after 1 January, 9 days after day 360; day 190 is 9 before 199.
+    assert matched.tolist() == [True, True, False, False]
+    assert days[:2].tolist() == [120, 150]
+    assert np.isnan(days[2:]).all()
+    assert not unknown.any()
+
+
+def test_a_changed_riceatlas_input_is_refused(data_dir: Path) -> None:
+    fix = RiceCalendar.model_validate(_rice_units(data_dir, seasons=[(5, 120, 0)]))
+    grid = Grid.from_bbox(
+        synthetic.WEST, synthetic.NORTH - 2, synthetic.WEST + 3, synthetic.NORTH, synthetic.RES
+    )
+    (data_dir / "inputs" / fix.units).write_bytes(b"changed")
+    with pytest.raises(CheckFailedError, match="SHA-256"):
+        season_calendar.load_rice_units(fix, grid)

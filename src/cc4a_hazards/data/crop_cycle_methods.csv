@@ -4,7 +4,7 @@ common_bean,thermal,,,,,,,"No thermal time chosen yet (decision 0013, not decide
 potato,thermal,,,,,,,"No thermal time chosen yet (decision 0013, not decided 1)"
 sorghum,photoperiod,,,,,95,,"West African savanna: photoperiod rule. Sahel: 90 to 100 days, midpoint. Highland thermal time not chosen yet"
 pearl_millet,photoperiod,,,,,90,,"West African savanna: photoperiod rule. Sahel: 85 to 95 days, midpoint"
-rice,fixed,,,,,,,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); no harvest gap chosen yet (decision 0013 gives none for rice); RiceAtlas not downloaded"
+rice,fixed,,,,,,7,"RiceAtlas season of the unit where it matches the cell's sowing, else trial medians by zone (decisions 0033 and 0028). Harvest gap 7 days, range 0 to 14 (Pete 20 Dec 2026), taken off both. Pending expert review"
 cowpea,fixed,,,,,,7,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); harvest gap about 7 days for legumes (decision 0013 point 4)"
 groundnut,fixed,,,,,,10,"Trial medians by Köppen-Geiger zone (decision 0028, Pete 15 Dec 2026); harvest gap 7 to 14 days, 10 taken (decision 0013 point 4)"
 pigeon_pea,fixed,,,,,,,Country table of trial medians not built

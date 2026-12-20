@@ -45,12 +45,15 @@
 | 8 | `wet_savanna_fixed` | The Concern length kept, and marked, for sorghum and pearl millet in one-season West Africa above 1,100 mm a year ([decision 0023](../decisions/0023-maize-classes-base-8.md)) | sorghum, pearl millet |
 | 9 | `trial_zone` | The median planting-to-harvest days of ERA and CAROB trials in the cell's CC4A warmth band (growing degree days above 0 °C a year, 1991–2020, as a mean daily temperature: below 15, 15–20, 20–25, 25 °C or more; Köppen–Geiger zones in calendar version 6), where at least 10 season-sites from at least 3 datasets lie in it, less the crop's harvest gap ([decision 0028](../decisions/0028-cycle-length-zones.md)) | cowpea, groundnut, soybean, rice, where the run sets `cycle_zones` |
 | 10 | `trial_africa` | The same median over all of sub-Saharan Africa, where the cell's zone has too few trials | as 9 |
+| 11 | `riceatlas` | The RiceAtlas season (Laborte et al. 2017) of the unit holding the cell's centre whose day of going into the field (planting peak, plus the seedling age of transplanted rice) is nearest the cell's sowing, within 45 days: its `MATURITY`, less the seedling age and a 7-day harvest gap ([decision 0033](../decisions/0033-rice-cycle-length-from-riceatlas.md), calendar version 8). Elsewhere rice keeps rule 9 or 10, also less 7 days | rice, where the run sets `rice_calendar` |
 
 The parameters are in `src/cc4a_hazards/data/crop_cycle_methods.csv`. A change to that table needs the stage's version raised.
 
 - **The heat window keeps its share of the season.** Its start and length in the Concern stage durations are scaled by the cycle length over the Concern total. Under the photoperiod rule it runs from flowering to maturity.
 - **Yam is known to be wrong.** The 85 days are a part of its cycle; trials give about 190. It waits for the country table of trial medians.
 - **A cycle can be longer than the rainy season.** The cessation is where the rains fall back below their yearly mean, and a crop goes on growing on water in the soil.
+
+RiceAtlas (rule 11): Laborte et al. (2017), *Scientific Data* 4: 170074, doi:10.1038/sdata.2017.74; data doi:10.7910/DVN/JE6R2R, CC0. The run setting `rice_calendar` names the file `scripts/riceatlas_units.py` writes from the shapefile, kept under `inputs/` in the data root, and its SHA-256.
 
 ERA values in the trial medians (rule 9): Evidence for Resilient Agriculture, release 2026.1 (Rosenstock et al., doi:10.7910/DVN/C3YBNN), CC BY 4.0; see the [licence register](licences.md). CAROB datasets keep their own licences, listed there too.
 
@@ -81,4 +84,4 @@ This prints the calendar at ten places in Kenya (or at places you name as `NAME:
 
 ## Not built
 
-Trial medians for the fixed-days crops other than cowpea, groundnut, soybean and rice, the FAO Crop Calendar tool (held until its licence is settled), GEOGLAM, RiceAtlas, thermal times for common bean, potato, wheat and highland sorghum, maturity classes by place, second-season weights from statistics, and the windows of perennial crops ([decision 0014](../decisions/0014-perennial-windows-second-pass.md)).
+Trial medians for the fixed-days crops other than cowpea, groundnut, soybean and rice, the FAO Crop Calendar tool (held until its licence is settled), GEOGLAM, the second and third RiceAtlas seasons where the pipeline finds fewer rainy seasons, thermal times for common bean, potato, wheat and highland sorghum, maturity classes by place, second-season weights from statistics, and the windows of perennial crops ([decision 0014](../decisions/0014-perennial-windows-second-pass.md)).

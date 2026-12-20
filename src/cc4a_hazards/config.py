@@ -125,6 +125,26 @@ class CycleZones(_Model):
         return self
 
 
+class RiceCalendar(_Model):
+    """Rice calendars by sub-national unit from RiceAtlas (decision 0033).
+
+    Attributes
+    ----------
+    units, sha256
+        File name, under ``inputs/`` in the data root, of the ``.npz`` that
+        ``scripts/riceatlas_units.py`` writes from RiceAtlas (Laborte et al. 2017):
+        the unit holding each 0.05 degree cell's centre and each unit's calendar; and
+        its SHA-256.
+    match_days
+        A RiceAtlas season sets the rice cycle of a cell's season only where the day it
+        goes into the field is within this many days of the cell's sowing (45).
+    """
+
+    units: str = Field(pattern=r"^[A-Za-z0-9._-]+$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    match_days: int = Field(default=45, ge=0, le=182)
+
+
 class CaneIrrigation(_Model):
     """The irrigated share of sugarcane (decisions 0014 and 0030).
 
@@ -198,6 +218,9 @@ class RunConfig(_Model):
     cycle_zones: CycleZones | None = None
     """Trial medians of cycle length by zone for the fixed-days crops (decision 0028).
     Without it those crops keep the Concern sums or the default length."""
+    rice_calendar: RiceCalendar | None = None
+    """RiceAtlas calendars for the rice cycle (decision 0033). Without it rice keeps the
+    trial medians of ``cycle_zones``, or the Concern sum."""
     cane_irrigation: CaneIrrigation | None = None
     """The irrigated share of sugarcane for the ``perennials`` stage (decision 0030).
     Without it cane drought is written for every cell and the share is unknown."""

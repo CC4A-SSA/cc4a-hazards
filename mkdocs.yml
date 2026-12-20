@@ -89,6 +89,7 @@ nav:
       - 0030 Perennial windows and tiers: decisions/0030-perennial-windows-and-tiers.md
       - 0031 Heat window capped at the cycle: decisions/0031-heat-window-capped-at-cycle.md
       - 0032 Results on the MapSPAM grid and GAUL units: decisions/0032-results-to-mapspam-grid-and-gaul-units.md
+      - 0033 Rice cycle length from RiceAtlas: decisions/0033-rice-cycle-length-from-riceatlas.md
   - Data:
       - Daily sources: data/daily-sources.md
       - Dekadal cube: data/dekadal-cube.md

@@ -28,11 +28,16 @@ The length of a cycle follows decision 0013, as far as its inputs exist today:
   median planting-to-harvest days of the cell's zone where it rests on at least 10
   season-sites from at least 3 datasets, else of the crop over sub-Saharan Africa,
   less the crop's harvest gap (decision 0028);
+- **RiceAtlas** for rice, where the run sets ``rice_calendar`` (decision 0033): the
+  RiceAtlas season of the unit holding the cell's centre whose day of going into the
+  field (planting peak, plus the seedling age of transplanted rice) is nearest the
+  cell's sowing, if within ``match_days``; its ``MATURITY`` less the seedling age and
+  the harvest gap. Elsewhere rice keeps the trial medians;
 - otherwise **the stage durations of Concern Worldwide (2017), summed**, and
   where the report gives none, **120 days**.
 
-The country tables of trial medians, RiceAtlas, the second-season weights and
-the windows of perennial crops are not built. Every length says which rule set
+The country tables of trial medians, the second-season weights and the windows of
+perennial crops are not built. Every length says which rule set
 it (``cycle_source``), so a fallback can be told from a result.
 """
 
@@ -58,7 +63,7 @@ from pydantic import JsonValue
 from zarr.types import ArrayV3
 
 from cc4a_hazards import store
-from cc4a_hazards.config import CycleZones, RunConfig, data_root
+from cc4a_hazards.config import CycleZones, RiceCalendar, RunConfig, data_root
 from cc4a_hazards.crops import heat_window, stage_windows
 from cc4a_hazards.dekad_cube import NO_DEGREE_DAYS
 from cc4a_hazards.dekad_cube import STORE as DEKAD_STORE
@@ -112,7 +117,8 @@ SAHEL_BELOW_MM, SAVANNA_BELOW_MM = 600.0, 1100.0
     WET_SAVANNA_FIXED,
     TRIAL_ZONE,
     TRIAL_AFRICA,
-) = range(11)
+    RICEATLAS,
+) = range(12)
 SOURCE_NAMES = (
     "none",
     "thermal_time",
@@ -125,6 +131,7 @@ SOURCE_NAMES = (
     "wet_savanna_fixed",
     "trial_zone",
     "trial_africa",
+    "riceatlas",
 )
 """``thermal_time_past_rains``: the shortest maturity class, where even that one matures
 more than ``FIT_PAST_END`` days after the usual end of the rains, or the end is unknown.
@@ -133,7 +140,10 @@ and ``SAVANNA_BELOW_MM`` or more, which keeps the Concern length; the step at th
 is a known limit (decision 0023). ``trial_zone``: the trial median of the cell's
 zone, in the scheme the run's zone inputs name (CC4A warmth bands since calendar
 version 7); ``trial_africa``: the crop's trial median over sub-Saharan Africa, where
-the zone has too few trials (decision 0028)."""
+the zone has too few trials (decision 0028). ``riceatlas``: the matched RiceAtlas season
+of the cell's unit (decision 0033)."""
+RICE = "rice"
+"""The crop that takes its cycle from RiceAtlas where the run sets ``rice_calendar``."""
 
 Floats = NDArray[np.float64]
 Days = NDArray[np.int16]
@@ -162,7 +172,8 @@ class CycleMethod:
         Cycle length in the Sahel, for the crops of the photoperiod group.
     harvest_gap_days
         Days from physiological maturity to harvest, taken off a trial's
-        planting-to-harvest length (decision 0013, point 4).
+        planting-to-harvest length (decision 0013, point 4), and off a RiceAtlas
+        length (decision 0033).
     """
 
     crop: str
@@ -245,10 +256,10 @@ class ZoneMedians:
     africa: dict[str, float]
 
 
-def _input(name: str, sha256: str) -> bytes:
+def _input(name: str, sha256: str, what: str = "cycle-zone") -> bytes:
     path = data_root() / "inputs" / name
     if not path.is_file():
-        raise MissingInputError(f"the cycle-zone input {path} is missing")
+        raise MissingInputError(f"the {what} input {path} is missing")
     blob = path.read_bytes()
     digest = hashlib.sha256(blob).hexdigest()
     if digest != sha256:
@@ -282,8 +293,21 @@ def load_cycle_zones(fix: CycleZones, grid: Grid) -> ZoneMedians:
     if fix.grid is None or fix.grid_sha256 is None:
         return ZoneMedians(None, medians, africa)
     held = np.load(io.BytesIO(_input(fix.grid, fix.grid_sha256)))
-    res, west, north = float(held["res"]), float(held["west"]), float(held["north"])
     codes = np.asarray(held["codes"], dtype=np.uint8)
+    cut = _cut(codes, float(held["west"]), float(held["north"]), float(held["res"]), grid, "zone")
+    return ZoneMedians(cut, medians, africa)
+
+
+def _cut[T: np.generic](
+    values: NDArray[T], west: float, north: float, res: float, grid: Grid, what: str
+) -> NDArray[T]:
+    """Return the part of a grid of cells that covers the run's box.
+
+    Raises
+    ------
+    CheckFailedError
+        If the grid does not cover the run's box on the same grid lines.
+    """
     col = (grid.west - west) / res
     row0 = (north - grid.north) / res
     if (
@@ -292,12 +316,106 @@ def load_cycle_zones(fix: CycleZones, grid: Grid) -> ZoneMedians:
         or abs(row0 - round(row0)) > 1e-6
         or round(col) < 0
         or round(row0) < 0
-        or round(row0) + grid.nrows > codes.shape[0]
-        or round(col) + grid.ncols > codes.shape[1]
+        or round(row0) + grid.nrows > values.shape[0]
+        or round(col) + grid.ncols > values.shape[1]
     ):
-        raise CheckFailedError("the zone grid does not cover the run's box on its grid lines")
+        raise CheckFailedError(f"the {what} grid does not cover the run's box on its grid lines")
     r, c = round(row0), round(col)
-    return ZoneMedians(codes[r : r + grid.nrows, c : c + grid.ncols], medians, africa)
+    return values[r : r + grid.nrows, c : c + grid.ncols]
+
+
+@dataclass(frozen=True)
+class RiceUnits:
+    """RiceAtlas units and their rice seasons, for one run (decision 0033).
+
+    Attributes
+    ----------
+    unit
+        The unit (RiceAtlas ``OBJECTID``) holding each cell's centre on the run's grid,
+        0 for none.
+    field_day
+        Per unit (indexed by ``OBJECTID``) and RiceAtlas season (3), the day after
+        1 January on which the crop goes into the field: the planting peak, plus the
+        seedling age where it is above 0. ``nan`` where the unit has no such season.
+    field_days
+        The days from going into the field to harvest: ``MATURITY`` less the seedling
+        age where it is above 0.
+    no_seedling_age
+        Whether RiceAtlas gives no seedling age for the season (-1).
+    """
+
+    unit: NDArray[np.uint16]
+    field_day: Floats
+    field_days: Floats
+    no_seedling_age: NDArray[np.bool_]
+
+
+def load_rice_units(fix: RiceCalendar, grid: Grid) -> RiceUnits:
+    """Read the RiceAtlas units of ``scripts/riceatlas_units.py`` and cut them to the box.
+
+    RiceAtlas gives days of the year counted from 1; they are turned into days after
+    1 January. A season is absent where its ``MATURITY`` is 0.
+
+    Raises
+    ------
+    MissingInputError
+        If the file is not under ``inputs/`` in the data root.
+    CheckFailedError
+        If its checksum differs from the settings, or its grid does not cover the
+        run's box on the same 0.05 degree lines.
+    """
+    held = np.load(io.BytesIO(_input(fix.units, fix.sha256, "RiceAtlas")))
+    unit = np.asarray(held["unit"], dtype=np.uint16)
+    west, north, step = float(held["west"]), float(held["north"]), float(held["step"])
+    cut = _cut(unit, west, north, step, grid, "RiceAtlas")
+    ids = np.asarray(held["objectid"], dtype=np.int64)
+    size = int(max(ids.max(initial=0), unit.max(initial=0))) + 1
+    planted = np.asarray(held["plant_pk"], dtype=np.float64)
+    maturity = np.asarray(held["maturity"], dtype=np.float64)
+    seedling = np.asarray(held["seed_age"], dtype=np.float64)
+    present = maturity > 0
+    nursery = np.maximum(seedling, 0)
+    field_day = np.full((size, 3), np.nan)
+    field_days = np.full((size, 3), np.nan)
+    no_age = np.zeros((size, 3), dtype=bool)
+    field_day[ids] = np.where(present, (planted - 1 + nursery) % DAYS, np.nan)
+    field_days[ids] = np.where(present, maturity - nursery, np.nan)
+    no_age[ids] = present & (seedling < 0)
+    return RiceUnits(cut, field_day, field_days, no_age)
+
+
+def riceatlas_days(
+    rice: RiceUnits, units: NDArray[np.uint16], sown: Floats, match_days: int
+) -> tuple[Floats, NDArray[np.bool_], NDArray[np.bool_]]:
+    """Return the RiceAtlas length of the season nearest each cell's sowing.
+
+    Parameters
+    ----------
+    rice
+        The RiceAtlas units of the run.
+    units
+        The unit of each cell, 0 for none.
+    sown
+        The cell's usual day of sowing, ``nan`` where it has no such season.
+    match_days
+        Largest distance, round the year, from sowing to the day the RiceAtlas season
+        goes into the field.
+
+    Returns
+    -------
+    tuple
+        Days from going into the field to harvest (``nan`` where no season matches),
+        whether a season matches, and whether the matched season has no seedling age.
+    """
+    day = rice.field_day[units]
+    with np.errstate(invalid="ignore"):
+        apart = np.abs((day - sown[..., None] + DAYS / 2) % DAYS - DAYS / 2)
+    apart = np.where(np.isfinite(apart), apart, np.inf)
+    nearest = apart.argmin(axis=-1)[..., None]
+    matched = np.take_along_axis(apart, nearest, axis=-1)[..., 0] <= match_days
+    days = np.take_along_axis(rice.field_days[units], nearest, axis=-1)[..., 0]
+    unknown = np.take_along_axis(rice.no_seedling_age[units], nearest, axis=-1)[..., 0]
+    return np.where(matched, days, np.nan), matched, matched & unknown
 
 
 def usual_dates(
@@ -657,6 +775,8 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
     started = time.monotonic()
     methods = load_methods()
     zones = load_cycle_zones(cfg.cycle_zones, cfg.grid()) if cfg.cycle_zones else None
+    rice = load_rice_units(cfg.rice_calendar, cfg.grid()) if cfg.rice_calendar else None
+    rice_no_age = 0
     warmth_years = (
         (cfg.cycle_zones.first_year, cfg.cycle_zones.last_year) if cfg.cycle_zones else (0, 0)
     )
@@ -758,6 +878,16 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
                 for s in range(2):
                     cycle[s] = np.where(has[s], trial, np.nan)
                     source[s] = np.where(has[s], np.where(in_zone, TRIAL_ZONE, TRIAL_AFRICA), NONE)
+            if rice is not None and cfg.rice_calendar is not None and method.crop == RICE:
+                for s in range(2):
+                    found, matched, unknown = riceatlas_days(
+                        rice, rice.unit[band], sown[s], cfg.rice_calendar.match_days
+                    )
+                    use = has[s] & matched
+                    cycle[s] = np.where(use, np.rint(found - method.harvest_gap_days), cycle[s])
+                    source[s] = np.where(use, RICEATLAS, source[s])
+                    if s == 0:
+                        rice_no_age += int((use & unknown).sum())
             if method.thermal_times and method.base_c is not None:
                 rate = rates[method.base_c].reshape(DAYS, -1)
                 if method.upper_c is not None:
@@ -847,6 +977,13 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
             "zones": "from the grid file"
             if cfg.cycle_zones.grid
             else "CC4A warmth bands from this run's dekadal cube (cc4a_hazards.zones)",
+        },
+        "rice_calendar": None
+        if cfg.rice_calendar is None
+        else {
+            "sha256": cfg.rice_calendar.sha256,
+            "match_days": cfg.rice_calendar.match_days,
+            "first_season_cells_without_seedling_age": rice_no_age,
         },
         "crops": crops,
         "seconds": round(time.monotonic() - started, 1),
