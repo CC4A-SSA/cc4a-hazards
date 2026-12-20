@@ -1,6 +1,6 @@
 # 0033 Rice cycle length from RiceAtlas
 
-**Status:** Accepted, 20 Dec 2026 (Pete, on question cards in the CC4A orchestrator session: "7 days (Recommended)" for the harvest gap, and "Build and commit (Recommended)"). Built in `calendar` version 8. It applies the rice row of [decision 0013](0013-cycle-length-annual-crops.md) ("Cycle length by unit and season, less seedling age", from RiceAtlas), now that Pete has downloaded RiceAtlas himself (20 Dec 2026, typed in the CC4A orchestrator session: "Done, in Downloads"). Every choice below is **Pending expert review**.
+**Status:** Accepted, 20 Dec 2026 (Pete, on question cards in the CC4A orchestrator session: "7 days (Recommended)" for the harvest gap, and "Build and commit (Recommended)"). Built in `calendar` version 8. **Open point, Pending expert review: the seedling-age deduction (point 2).** It gives impossible field cycles in places (Niger irrigated: 92 − 42 − 7 = 43 days), so the version 8 rice cycles of transplanted units are not settled; Pete, 20 Dec 2026: "Wait for variables.tab" (Not decided, item 4). It applies the rice row of [decision 0013](0013-cycle-length-annual-crops.md) ("Cycle length by unit and season, less seedling age", from RiceAtlas), now that Pete has downloaded RiceAtlas himself (20 Dec 2026, typed in the CC4A orchestrator session: "Done, in Downloads"). Every choice below is **Pending expert review**.
 
 ## Context
 
