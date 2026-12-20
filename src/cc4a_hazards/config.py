@@ -136,8 +136,9 @@ class RiceCalendar(_Model):
         the unit holding each 0.05 degree cell's centre and each unit's calendar; and
         its SHA-256.
     match_days
-        A RiceAtlas season sets the rice cycle of a cell's season only where the day it
-        goes into the field is within this many days of the cell's sowing (45).
+        A RiceAtlas season sets the rice cycle of a cell's season only where its planting
+        peak (the day it goes into the field) is within this many days of the cell's
+        sowing (45).
     """
 
     units: str = Field(pattern=r"^[A-Za-z0-9._-]+$")

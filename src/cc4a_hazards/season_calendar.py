@@ -29,9 +29,9 @@ The length of a cycle follows decision 0013, as far as its inputs exist today:
   season-sites from at least 3 datasets, else of the crop over sub-Saharan Africa,
   less the crop's harvest gap (decision 0028);
 - **RiceAtlas** for rice, where the run sets ``rice_calendar`` (decision 0033): the
-  RiceAtlas season of the unit holding the cell's centre whose day of going into the
-  field (planting peak, plus the seedling age of transplanted rice) is nearest the
-  cell's sowing, if within ``match_days``; its ``MATURITY`` less the seedling age and
+  RiceAtlas season of the unit holding the cell's centre whose planting peak (the day
+  the crop goes into the field, transplanting for transplanted rice) is nearest the
+  cell's sowing, if within ``match_days``; its ``MATURITY`` (time in the field) less
   the harvest gap. Elsewhere rice keeps the trial medians;
 - otherwise **the stage durations of Concern Worldwide (2017), summed**, and
   where the report gives none, **120 days**.
@@ -335,19 +335,18 @@ class RiceUnits:
         0 for none.
     field_day
         Per unit (indexed by ``OBJECTID``) and RiceAtlas season (3), the day after
-        1 January on which the crop goes into the field: the planting peak, plus the
-        seedling age where it is above 0. ``nan`` where the unit has no such season.
+        1 January on which the crop goes into the field: the planting peak, which for
+        transplanted rice is the day of transplanting. ``nan`` where the unit has no
+        such season.
     field_days
-        The days from going into the field to harvest: ``MATURITY`` less the seedling
-        age where it is above 0.
-    no_seedling_age
-        Whether RiceAtlas gives no seedling age for the season (-1).
+        The days from going into the field to harvest: ``MATURITY``, which RiceAtlas
+        gives as harvest peak less planting peak. No seedling age is taken off
+        (decision 0033, calendar version 9).
     """
 
     unit: NDArray[np.uint16]
     field_day: Floats
     field_days: Floats
-    no_seedling_age: NDArray[np.bool_]
 
 
 def load_rice_units(fix: RiceCalendar, grid: Grid) -> RiceUnits:
@@ -372,21 +371,17 @@ def load_rice_units(fix: RiceCalendar, grid: Grid) -> RiceUnits:
     size = int(max(ids.max(initial=0), unit.max(initial=0))) + 1
     planted = np.asarray(held["plant_pk"], dtype=np.float64)
     maturity = np.asarray(held["maturity"], dtype=np.float64)
-    seedling = np.asarray(held["seed_age"], dtype=np.float64)
     present = maturity > 0
-    nursery = np.maximum(seedling, 0)
     field_day = np.full((size, 3), np.nan)
     field_days = np.full((size, 3), np.nan)
-    no_age = np.zeros((size, 3), dtype=bool)
-    field_day[ids] = np.where(present, (planted - 1 + nursery) % DAYS, np.nan)
-    field_days[ids] = np.where(present, maturity - nursery, np.nan)
-    no_age[ids] = present & (seedling < 0)
-    return RiceUnits(cut, field_day, field_days, no_age)
+    field_day[ids] = np.where(present, (planted - 1) % DAYS, np.nan)
+    field_days[ids] = np.where(present, maturity, np.nan)
+    return RiceUnits(cut, field_day, field_days)
 
 
 def riceatlas_days(
     rice: RiceUnits, units: NDArray[np.uint16], sown: Floats, match_days: int
-) -> tuple[Floats, NDArray[np.bool_], NDArray[np.bool_]]:
+) -> tuple[Floats, NDArray[np.bool_]]:
     """Return the RiceAtlas length of the season nearest each cell's sowing.
 
     Parameters
@@ -405,7 +400,7 @@ def riceatlas_days(
     -------
     tuple
         Days from going into the field to harvest (``nan`` where no season matches),
-        whether a season matches, and whether the matched season has no seedling age.
+        and whether a season matches.
     """
     day = rice.field_day[units]
     with np.errstate(invalid="ignore"):
@@ -414,8 +409,7 @@ def riceatlas_days(
     nearest = apart.argmin(axis=-1)[..., None]
     matched = np.take_along_axis(apart, nearest, axis=-1)[..., 0] <= match_days
     days = np.take_along_axis(rice.field_days[units], nearest, axis=-1)[..., 0]
-    unknown = np.take_along_axis(rice.no_seedling_age[units], nearest, axis=-1)[..., 0]
-    return np.where(matched, days, np.nan), matched, matched & unknown
+    return np.where(matched, days, np.nan), matched
 
 
 def usual_dates(
@@ -776,7 +770,6 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
     methods = load_methods()
     zones = load_cycle_zones(cfg.cycle_zones, cfg.grid()) if cfg.cycle_zones else None
     rice = load_rice_units(cfg.rice_calendar, cfg.grid()) if cfg.rice_calendar else None
-    rice_no_age = 0
     warmth_years = (
         (cfg.cycle_zones.first_year, cfg.cycle_zones.last_year) if cfg.cycle_zones else (0, 0)
     )
@@ -880,14 +873,12 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
                     source[s] = np.where(has[s], np.where(in_zone, TRIAL_ZONE, TRIAL_AFRICA), NONE)
             if rice is not None and cfg.rice_calendar is not None and method.crop == RICE:
                 for s in range(2):
-                    found, matched, unknown = riceatlas_days(
+                    found, matched = riceatlas_days(
                         rice, rice.unit[band], sown[s], cfg.rice_calendar.match_days
                     )
                     use = has[s] & matched
                     cycle[s] = np.where(use, np.rint(found - method.harvest_gap_days), cycle[s])
                     source[s] = np.where(use, RICEATLAS, source[s])
-                    if s == 0:
-                        rice_no_age += int((use & unknown).sum())
             if method.thermal_times and method.base_c is not None:
                 rate = rates[method.base_c].reshape(DAYS, -1)
                 if method.upper_c is not None:
@@ -983,7 +974,6 @@ def build(cfg: RunConfig, inputs: Mapping[str, Path], out: Path) -> dict[str, Js
         else {
             "sha256": cfg.rice_calendar.sha256,
             "match_days": cfg.rice_calendar.match_days,
-            "first_season_cells_without_seedling_age": rice_no_age,
         },
         "crops": crops,
         "seconds": round(time.monotonic() - started, 1),

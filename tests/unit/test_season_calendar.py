@@ -510,9 +510,10 @@ def test_rice_takes_the_riceatlas_season_that_matches_its_sowing(
 ) -> None:
     rice_method = CycleMethod("rice", "fixed", None, None, (), (), None, 7.0)
     monkeypatch.setattr(season_calendar, "load_methods", lambda: (*METHODS, rice_method))
-    # Season 1 is planted on day 101 (100 after 1 January) without a seedling age; season 2
-    # is sown in the nursery on day 266 and goes into the field 20 days later, on day 285.
-    fix = _rice_units(data_dir, seasons=[(101, 130, -1), (266, 160, 20)])
+    # Season 1 is planted on day 101 (100 after 1 January); season 2 is transplanted on
+    # day 286 (285 after 1 January) with 20-day-old seedlings. MATURITY is time in the
+    # field, so the seedling age moves neither the day nor the length (decision 0033).
+    fix = _rice_units(data_dir, seasons=[(101, 130, -1), (286, 160, 20)])
     cfg = _seasonal_run(make_run, rice_calendar={**fix, "match_days": 10})
     details, cal = _build(cfg, tmp_path)
     rice = cal.crop.attrs["flag_meanings"].split().index("rice")
@@ -522,9 +523,9 @@ def test_rice_takes_the_riceatlas_season_that_matches_its_sowing(
     # One-season column (onset near day 100): season 1, less the 7-day harvest gap.
     assert (cycle[0, 1:, 0] == 130 - 7).all()
     assert (source[0, 1:, 0] == season_calendar.RICEATLAS).all()
-    # Two-season columns: the second rains (onset near 285) match the transplanted season
-    # only once the seedling age is added; its 20 days in the nursery are not counted.
-    assert (cycle[1, 1:, 1:6] == 160 - 20 - 7).all()
+    # Two-season columns: the second rains (onset near 285) match the transplanted season,
+    # whose 20 days in the nursery are not taken off.
+    assert (cycle[1, 1:, 1:6] == 160 - 7).all()
     assert (source[1, 1:, 1:6] == season_calendar.RICEATLAS).all()
     # The first rains (onset near day 70) match neither season, and the top row has no
     # unit: both keep the rule they had.
@@ -534,8 +535,6 @@ def test_rice_takes_the_riceatlas_season_that_matches_its_sowing(
     report = details["rice_calendar"]
     assert isinstance(report, dict)
     assert report["match_days"] == 10
-    # Season 1 has no seedling age (-1), which the report counts.
-    assert report["first_season_cells_without_seedling_age"] == cal.sizes["lat"] - 1
     crops = details["crops"]
     assert isinstance(crops, dict)
     assert crops["rice"]["cells_by_source"]["riceatlas"] == cal.sizes["lat"] - 1
@@ -552,12 +551,26 @@ def test_the_riceatlas_match_goes_round_the_end_of_the_year(data_dir: Path) -> N
     assert (rice.unit[7:] == 7).all()
     units = np.array([7, 7, 7, 0], dtype=np.uint16)
     sown = np.array([360.0, 190.0, 100.0, 360.0])
-    days, matched, unknown = season_calendar.riceatlas_days(rice, units, sown, 10)
+    days, matched = season_calendar.riceatlas_days(rice, units, sown, 10)
     # Day 5 is day 4 after 1 January, 9 days after day 360; day 190 is 9 before 199.
     assert matched.tolist() == [True, True, False, False]
     assert days[:2].tolist() == [120, 150]
     assert np.isnan(days[2:]).all()
-    assert not unknown.any()
+
+
+def test_the_seedling_age_does_not_shorten_a_riceatlas_season(data_dir: Path) -> None:
+    # Niger's irrigated wet season: planted (transplanted) on day 166, MATURITY 92 days,
+    # 42-day-old seedlings. Time in the field is the 92 days, not 50.
+    fix = RiceCalendar.model_validate(_rice_units(data_dir, seasons=[(166, 92, 42)]))
+    grid = Grid.from_bbox(
+        synthetic.WEST, synthetic.NORTH - 5, synthetic.WEST + 3, synthetic.NORTH, synthetic.RES
+    )
+    rice = season_calendar.load_rice_units(fix, grid)
+    days, matched = season_calendar.riceatlas_days(
+        rice, np.array([7], dtype=np.uint16), np.array([165.0]), 0
+    )
+    assert matched.tolist() == [True]
+    assert days.tolist() == [92]
 
 
 def test_a_changed_riceatlas_input_is_refused(data_dir: Path) -> None:

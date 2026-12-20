@@ -119,7 +119,7 @@ STAGES: tuple[Stage, ...] = (
         "Build the season calendar: start, length, seasons and weights per cell.",
         settings=("cycle_zones", "rice_calendar"),
         needs=("onset", "dekads"),
-        version=8,
+        version=9,
         builder="cc4a_hazards.season_calendar:build",
     ),
     Stage(
